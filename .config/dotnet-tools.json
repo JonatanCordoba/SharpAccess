@@ -9,7 +9,7 @@
       ]
     },
     "microsoft.cst.devskim.cli": {
-      "version": "1.0.70",
+      "version": "1.0.103",
       "commands": [
         "devskim"
       ]
