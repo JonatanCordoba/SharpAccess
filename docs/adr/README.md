@@ -27,6 +27,7 @@ Use this directory for decisions that materially affect package identity, public
 | [0019](0019-windows-only-release-toolchain.md) | Use Windows and PowerShell 7 as the only supported engineering and release toolchain; prohibit container orchestration. |
 | [0020](0020-active-provider-cohort.md) | Keep only Core, SQLite, and PostgreSQL in the active repository cohort; retain SQL Server and MySQL as roadmap candidates only. |
 | [0021](0021-postgresql-support-promotion.md) | Promote PostgreSQL through one exact-revision provider-specific evidence gate. |
+| [0022](0022-host-identity-key.md) | Encode scoped host identifiers in one immutable typed binary format. |
 
 Each ADR should record:
 

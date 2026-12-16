@@ -403,6 +403,18 @@ function Read-TrxSummary([string]$Path, [int]$ExitCode) {
 
 # Bind each invariant to its reviewed xUnit assertion site. Test movement requires re-review.
 $script:assertionSites = @{
+    HostUuid = 'HostIdentityKeyTests.GuidVector Equal 22'
+    HostInt32 = 'HostIdentityKeyTests.Int32Vectors Equal 33'
+    HostInt64 = 'HostIdentityKeyTests.Int64Vectors Equal 46'
+    HostTenant = 'HostIdentityKeyTests.TenantVector Equal 56'
+    HostHeader = 'HostIdentityKeyTests.HeaderTags ThrowsAny 68'
+    HostPolicy = 'HostIdentityKeyTests.RejectImplicitExemption ThrowsAny 78'
+    HostZero = 'HostIdentityKeyTests.RejectZeroUuids ThrowsAny 110'
+    HostUtf8 = 'HostIdentityKeyTests.RejectInvalidText ThrowsAny 127'
+    HostEquality = 'HostIdentityKeyTests.CompareAllFields False 177'
+    HostObject = 'HostIdentityKeyTests.ObjectComparison False 187'
+    HostHash = 'HostIdentityKeyTests.EqualHashInput Equal 202'
+    HostOwnership = 'HostIdentityKeyTests.NoWritableAliases Equal 216'
     PasswordVerification = 'CryptographyAndTokenTests.Argon2idHashesVerifyAndWrongPasswordsFail Equal 39'
     JwtKeySelection = 'JwtSigningKeyResolverInvariantTests.JwtSigningKeyResolverRejectsMissingAndUnknownKeyIdentifiers Empty 22'
     AccountState = 'CoreServiceRegistrationAndJwtValidationTests.TokenValidationRejectsMissingInactiveUnverifiedOrVersionChangedUsers NotNull 167'

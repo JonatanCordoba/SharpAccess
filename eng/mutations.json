@@ -158,6 +158,188 @@
       "newText": "            [\"40001\"] = AuthDatabaseErrorCategory.Unknown,",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "PostgresErrorClassification"
+    },
+    {
+      "id": "host-uuid-order",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "id.TryWriteBytes(payload, bigEndian: true",
+      "newText": "id.TryWriteBytes(payload, bigEndian: false",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostUuid"
+    },
+    {
+      "id": "host-int32-order",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "WriteInt32BigEndian",
+      "newText": "WriteInt32LittleEndian",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostInt32"
+    },
+    {
+      "id": "host-int64-order",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "WriteInt64BigEndian",
+      "newText": "WriteInt64LittleEndian",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostInt64"
+    },
+    {
+      "id": "host-tenant-order",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "scope.TryWriteBytes(buffer[offset..], bigEndian: true",
+      "newText": "scope.TryWriteBytes(buffer[offset..], bigEndian: false",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostTenant"
+    },
+    {
+      "id": "host-scope-tag",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "source[17] > 1 || new Guid",
+      "newText": "new Guid",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostHeader"
+    },
+    {
+      "id": "host-untrusted-policy",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "=> new(source, permanentNonReuse);",
+      "newText": "=> new(source, true);",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostPolicy"
+    },
+    {
+      "id": "host-zero-lifetime",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "!permanentNonReuse && new Guid(source[(end + 1)..]) == Guid.Empty",
+      "newText": "!permanentNonReuse && source.Length == 0",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostZero"
+    },
+    {
+      "id": "host-invalid-unicode",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "StrictUtf8 = new(false, true);",
+      "newText": "StrictUtf8 = new(false, false);",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostUtf8"
+    },
+    {
+      "id": "host-scope-equality",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "bytes.AsSpan().SequenceEqual(other.bytes)",
+      "newText": "bytes.AsSpan(17).SequenceEqual(other.bytes.AsSpan(17))",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostEquality"
+    },
+    {
+      "id": "host-object-equality",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "obj is HostIdentityKey other && Equals(other)",
+      "newText": "obj is HostIdentityKey",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostObject"
+    },
+    {
+      "id": "host-hash-input",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "hash.AddBytes(bytes);",
+      "newText": "hash.AddBytes(bytes.AsSpan(1));",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostHash"
+    },
+    {
+      "id": "host-buffer-alias",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "(byte[])bytes.Clone()",
+      "newText": "bytes",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostOwnership"
+    },
+    {
+      "id": "host-unknown-type",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "_ => false",
+      "newText": "_ => true",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "HostHeader"
     }
   ]
 }
