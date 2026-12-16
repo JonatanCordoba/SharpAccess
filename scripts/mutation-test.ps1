@@ -403,6 +403,16 @@ function Read-TrxSummary([string]$Path, [int]$ExitCode) {
 
 # Bind each invariant to its reviewed xUnit assertion site. Test movement requires re-review.
 $script:assertionSites = @{
+    LifecycleKey = 'HostIdentityRevalidationTests.RejectDifferentIdentity False 58'
+    LifecycleIncarnation = 'HostIdentityRevalidationTests.RequireIncarnation False 70'
+    LifecycleState = 'HostIdentityRevalidationTests.RejectUnsafeState False 91'
+    LifecycleRevision = 'HostIdentityRevalidationTests.RejectChangedRevision False 105'
+    LifecycleNegative = 'HostIdentityRevalidationTests.RejectNegativeExpectation False 122'
+    LifecycleMissing = 'HostIdentityRevalidationTests.RejectMissing False 147'
+    LifecycleFailure = 'HostIdentityRevalidationTests.RejectFaults False 164'
+    LifecyclePreCancel = 'HostIdentityRevalidationTests.CancelBeforeDispatch False 184'
+    LifecycleToken = 'HostIdentityRevalidationTests.ForwardLookup Equal 203'
+    LifecyclePostCancel = 'HostIdentityRevalidationTests.CancelDuringDispatch ThrowsAny 215'
     HostUuid = 'HostIdentityKeyTests.GuidVector Equal 22'
     HostInt32 = 'HostIdentityKeyTests.Int32Vectors Equal 33'
     HostInt64 = 'HostIdentityKeyTests.Int64Vectors Equal 46'

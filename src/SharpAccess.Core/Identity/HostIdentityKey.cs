@@ -20,7 +20,11 @@ internal sealed class HostIdentityKey : IEquatable<HostIdentityKey>
 
         bytes = source.ToArray();
         Validate(bytes, permanentNonReuse);
+        HasIncarnation = !permanentNonReuse;
     }
+
+    // Expose the validated lifetime policy without leaking a writable view of the encoding.
+    internal bool HasIncarnation { get; }
 
     // Accept only the four exact runtime types. A missing incarnation requires independent host policy.
     internal static HostIdentityKey Create(Guid realm, Guid? tenant, object identifier, Guid? incarnation,

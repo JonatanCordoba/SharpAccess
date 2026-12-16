@@ -28,6 +28,7 @@ Use this directory for decisions that materially affect package identity, public
 | [0020](0020-active-provider-cohort.md) | Keep only Core, SQLite, and PostgreSQL in the active repository cohort; retain SQL Server and MySQL as roadmap candidates only. |
 | [0021](0021-postgresql-support-promotion.md) | Promote PostgreSQL through one exact-revision provider-specific evidence gate. |
 | [0022](0022-host-identity-key.md) | Encode scoped host identifiers in one immutable typed binary format. |
+| [0023](0023-authoritative-host-lifecycle.md) | Revalidate a trusted host identity against its exact lifecycle revision. |
 
 Each ADR should record:
 

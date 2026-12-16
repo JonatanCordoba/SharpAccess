@@ -340,6 +340,216 @@
       "newText": "_ => true",
       "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
       "invariant": "HostHeader"
+    },
+    {
+      "id": "lifecycle-lifetime",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentityKey.cs",
+      "oldText": "HasIncarnation = !permanentNonReuse;",
+      "newText": "HasIncarnation = true;",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleIncarnation"
+    },
+    {
+      "id": "lifecycle-incarnation",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "!expectedKey.HasIncarnation || expectedHostRevision",
+      "newText": "expectedHostRevision",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleIncarnation"
+    },
+    {
+      "id": "lifecycle-key",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "expectedKey.Equals(key) && hostRevision",
+      "newText": "hostRevision",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleKey"
+    },
+    {
+      "id": "lifecycle-ambiguous",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "this.unique = unique;",
+      "newText": "this.unique = true;",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleState"
+    },
+    {
+      "id": "lifecycle-inactive",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "this.active = active;",
+      "newText": "this.active = true;",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleState"
+    },
+    {
+      "id": "lifecycle-unverified",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "this.verified = verified;",
+      "newText": "this.verified = true;",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleState"
+    },
+    {
+      "id": "lifecycle-deleted",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "this.deleted = deleted;",
+      "newText": "this.deleted = false;",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleState"
+    },
+    {
+      "id": "lifecycle-stale",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "hostRevision == expectedHostRevision",
+      "newText": "hostRevision >= expectedHostRevision",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleRevision"
+    },
+    {
+      "id": "lifecycle-rollback",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "hostRevision == expectedHostRevision",
+      "newText": "hostRevision <= expectedHostRevision",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleRevision"
+    },
+    {
+      "id": "lifecycle-negative",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "expectedHostRevision < 0 || trustedResolver",
+      "newText": "trustedResolver",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleNegative"
+    },
+    {
+      "id": "lifecycle-missing",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "snapshot is not null && snapshot.Matches",
+      "newText": "snapshot is null || snapshot.Matches",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleMissing"
+    },
+    {
+      "id": "lifecycle-fault",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "snapshot = null;",
+      "newText": "return true;",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleFailure"
+    },
+    {
+      "id": "lifecycle-precancel",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "cancellationToken.ThrowIfCancellationRequested();\n        if (expectedKey",
+      "newText": "if (expectedKey",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecyclePreCancel"
+    },
+    {
+      "id": "lifecycle-token",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "trustedResolver(expectedKey, cancellationToken)",
+      "newText": "trustedResolver(expectedKey, CancellationToken.None)",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecycleToken"
+    },
+    {
+      "id": "lifecycle-postcancel",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/HostIdentitySnapshot.cs",
+      "oldText": "cancellationToken.ThrowIfCancellationRequested();\n        return snapshot",
+      "newText": "return snapshot",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "LifecyclePostCancel"
     }
   ]
 }
