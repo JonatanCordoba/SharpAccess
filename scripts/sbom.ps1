@@ -36,16 +36,23 @@ function Resolve-RepositoryUrl([string]$Candidate, [string]$Root) {
     if ($allowed -notcontains $normalized) { throw "The repository URL must be an approved SharpAccess lifecycle identity." }
     return $normalized
 }
+# Limit output replacement to native, unlinked artifact descendants.
 function Resolve-SafeDirectory([string]$Candidate, [string]$Root, [string]$DefaultChild) {
     $artifacts = [IO.Path]::GetFullPath((Join-Path $Root "artifacts"))
     $resolved = if ([string]::IsNullOrWhiteSpace($Candidate)) { [IO.Path]::GetFullPath((Join-Path $artifacts $DefaultChild)) } else { [IO.Path]::GetFullPath($Candidate, $Root) }
     $prefix = $artifacts.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
-    if (-not $resolved.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw "SBOM paths must be strict children of the repository artifacts directory." }
+    # Validate the native path and reject every link before replacing an existing output.
+    $comparison = if ($IsWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+    for ($dir = [IO.DirectoryInfo]::new($resolved); $null -ne $dir; $dir = $dir.Parent) {
+        if ($dir.LinkTarget -or ($dir.Exists -and ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint))) { throw 'Linked SBOM path.' }
+    }
+    if (-not $resolved.StartsWith($prefix, $comparison)) { throw "SBOM paths must be strict children of the repository artifacts directory." }
     return $resolved
 }
 function Get-TreeHashes([string]$Directory) {
     return @(Get-ChildItem -LiteralPath $Directory -File | Sort-Object Name | ForEach-Object { "$($_.Name)`t$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())" })
 }
+# Pass the local evidence switch only to the Ubuntu generator.
 function Invoke-Generator([string]$Target) {
     $arguments = @(
         "run", "--project", (Join-Path $root "tools/SharpAccess.Sbom/SharpAccess.Sbom.csproj"),
@@ -57,12 +64,14 @@ function Invoke-Generator([string]$Target) {
         "--revision", $resolvedRevision)
     foreach ($packageId in $RequiredPackageArchive) { $arguments += @("--require-package-archive", $packageId) }
     if ($RequireAllPackageArchives) { $arguments += "--require-all-package-archives" }
+    if (!$IsWindows) { $arguments += '--ubuntu-engineering' }
     if ($StablePublication) { $arguments += "--stable-publication" }
     & dotnet @arguments
     if ($LASTEXITCODE -ne 0) { throw "Formal SBOM generation failed." }
 }
 
-if (-not [OperatingSystem]::IsWindows()) { throw "SharpAccess SBOM generation is supported on Windows only." }
+& (Join-Path $PSScriptRoot 'engineering-platform.ps1')
+if (!$IsWindows -and $StablePublication) { throw 'Stable publication remains Windows-only.' }
 if (-not [string]::IsNullOrWhiteSpace($CreatedUtc)) { throw "CreatedUtc is derived from Git and must not be supplied." }
 $root = Resolve-RepositoryRoot $RepositoryRoot
 $resolvedRepositoryUrl = Resolve-RepositoryUrl $RepositoryUrl $root

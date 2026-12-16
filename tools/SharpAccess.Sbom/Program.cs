@@ -29,6 +29,7 @@ internal sealed record ProjectMetadata(
 
 internal sealed record Dependency(string Id, string Version);
 
+// Produces deterministic, revision-bound package inventories for the reviewed provider cohort.
 internal static partial class Program
 {
     private const string CanonicalRepositoryUrl =
@@ -54,14 +55,20 @@ internal static partial class Program
         WriteIndented = true
     };
 
+    // Keep formal Windows publication separate from explicitly selected native Ubuntu evidence.
     public static int Main(string[] args)
     {
         try
         {
-            if (!OperatingSystem.IsWindows())
+            if (!OperatingSystem.IsWindows() &&
+                !(OperatingSystem.IsLinux() && args.Contains("--ubuntu-engineering", StringComparer.Ordinal)
+                  && !args.Contains("--stable-publication", StringComparer.OrdinalIgnoreCase)
+                  && System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.X64
+                  && File.ReadLines("/etc/os-release").Contains("ID=ubuntu", StringComparer.Ordinal)
+                  && File.ReadLines("/etc/os-release").Any(line => line is "VERSION_ID=\"26.04\"" or "VERSION_ID=\"24.04\"")))
             {
                 throw new PlatformNotSupportedException(
-                    "SharpAccess SBOM generation is supported on Windows only.");
+                    "Unsupported SBOM platform or publication mode.");
             }
 
             GeneratorOptions options = ParseOptions(args);

@@ -71,7 +71,7 @@ function Assert-RequiredCoverageEvidence([string]$PolicyPath, [string]$CoverageF
     }
 }
 
-if (-not [OperatingSystem]::IsWindows()) { throw "SharpAccess quality reporting is supported on Windows only." }
+& (Join-Path $PSScriptRoot 'engineering-platform.ps1')
 $root = Resolve-RepositoryRoot $RepositoryRoot
 Set-Location -LiteralPath $root
 $revision = Assert-CleanCommittedRevision $root
@@ -121,6 +121,7 @@ if ([string]$evidence.revision -cne $revision) {
 
 $sensitivePrefixes = @(
     $root,
+    $env:TMPDIR,
     $env:USERPROFILE,
     $env:LOCALAPPDATA,
     $env:APPDATA,

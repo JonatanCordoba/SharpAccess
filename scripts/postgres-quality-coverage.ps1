@@ -145,7 +145,8 @@ function Write-CanonicalCobertura([System.Collections.IDictionary]$AssemblyRepor
     finally { $writer.Dispose() }
 }
 
-if (-not [OperatingSystem]::IsWindows()) { throw "SharpAccess verification is supported on Windows only." }
+& (Join-Path $PSScriptRoot 'engineering-platform.ps1')
+if (!$IsWindows) { & (Join-Path $PSScriptRoot 'verify-scratch-postgres.ps1') }
 $root = Resolve-RepositoryRoot $RepositoryRoot
 Set-Location -LiteralPath $root
 

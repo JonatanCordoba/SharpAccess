@@ -44,7 +44,10 @@ function Restore-EnvironmentValue([string]$Name, [string]$Value) {
     if ([string]::IsNullOrEmpty($Value)) { Remove-Item "Env:$Name" -ErrorAction SilentlyContinue } else { [Environment]::SetEnvironmentVariable($Name, $Value, "Process") }
 }
 
-if (-not [OperatingSystem]::IsWindows()) { throw "PostgreSQL release recovery evidence is supported on Windows only." }
+& (Join-Path $PSScriptRoot 'engineering-platform.ps1')
+# Only clean databases created locally by this drill on the verified Ubuntu cluster.
+if (!$IsWindows -and ($SourceDatabase -cne 'sharpaccess_contract_tests_recovery' -or $RestoredDatabase -cne 'sharpaccess_contract_tests_recovery_restored')) { throw 'Unexpected recovery names.' }
+if (!$IsWindows) { & (Join-Path $PSScriptRoot 'verify-scratch-postgres.ps1') -ConnectionString $(if ($ConnectionString) { $ConnectionString } else { $env:SHARPACCESS_POSTGRES_TEST_CONNECTION_STRING }) }
 $root = Resolve-RepositoryRoot $RepositoryRoot
 if ([string]::IsNullOrWhiteSpace($ConnectionString)) { $ConnectionString = $env:SHARPACCESS_POSTGRES_TEST_CONNECTION_STRING }
 if ([string]::IsNullOrWhiteSpace($ConnectionString)) { throw "SHARPACCESS_POSTGRES_TEST_CONNECTION_STRING or -ConnectionString is required." }
@@ -75,23 +78,28 @@ $previousConnection = $env:SHARPACCESS_POSTGRES_TEST_CONNECTION_STRING
 $previousReset = $env:SHARPACCESS_PROVIDER_TEST_ALLOW_RESET
 $previousRecovery = $env:SHARPACCESS_POSTGRES_RECOVERY_VERIFY
 $operationFailure = $null
+$created = [Collections.Generic.List[string]]::new()
 $cleanupFailures = [Collections.Generic.List[string]]::new()
 try {
     $env:PGPASSWORD = $password
     if (-not $NoRestore) { Invoke-Native dotnet @("restore", $project, "--locked-mode") "PostgreSQL recovery drill restore failed." }
     if (-not $NoBuild) { Invoke-Native dotnet @("build", $project, "--configuration", $Configuration, "--no-restore", "-warnaserror") "PostgreSQL recovery drill build failed." }
-    Invoke-Native "dropdb" ($maintenanceClient + @("--if-exists", "--force", $RestoredDatabase)) "Unable to remove the prior restored recovery database."
-    Invoke-Native "dropdb" ($maintenanceClient + @("--if-exists", "--force", $SourceDatabase)) "Unable to remove the prior source recovery database."
+    if ($IsWindows) {
+        Invoke-Native "dropdb" ($maintenanceClient + @("--if-exists", "--force", $RestoredDatabase)) "Unable to remove the prior restored recovery database."
+        Invoke-Native "dropdb" ($maintenanceClient + @("--if-exists", "--force", $SourceDatabase)) "Unable to remove the prior source recovery database."
+    }
     Invoke-Native "createdb" ($maintenanceClient + @("--template", "template0", $SourceDatabase)) "Unable to create the PostgreSQL recovery source database."
+    $created.Add($SourceDatabase)
     $env:SHARPACCESS_POSTGRES_TEST_CONNECTION_STRING = New-TestConnectionString $hostName $port $username $password $SourceDatabase
     $env:SHARPACCESS_PROVIDER_TEST_ALLOW_RESET = "true"
     Invoke-Native dotnet @("test", $project, "--configuration", $Configuration, "--no-restore", "--no-build", "--filter", "FullyQualifiedName=SharpAccess.ProviderContractTests.PostgresProviderContractTests.InitializationIsIdempotentAndSeedsAuthorizationCatalogOnce") "PostgreSQL recovery source initialization failed."
     $seedSql = "INSERT INTO auth_users(id,email,normalized_email,password_hash,email_verified_utc,is_active,failed_login_attempts,lockout_end_utc,security_version,created_utc,updated_utc) VALUES(gen_random_uuid(),'recovery@sharpaccess.local','RECOVERY@SHARPACCESS.LOCAL',NULL,CURRENT_TIMESTAMP,true,0,NULL,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);"
-    Invoke-Native "psql" ($client + @("--dbname", $SourceDatabase, "--set", "ON_ERROR_STOP=1", "--command", $seedSql)) "Unable to seed the PostgreSQL recovery source database."
+    Invoke-Native "psql" ($client + @("-X", "--dbname", $SourceDatabase, "--set", "ON_ERROR_STOP=1", "--command", $seedSql)) "Unable to seed the PostgreSQL recovery source database."
     Invoke-Native "pg_dump" ($client + @("--format=custom", "--file", $dump, "--dbname", $SourceDatabase)) "PostgreSQL recovery dump failed."
     # SHA-256 records backup-artifact integrity; it is not used for password or secret derivation.
     $checksum = (Get-FileHash -LiteralPath $dump -Algorithm SHA256).Hash.ToLowerInvariant()
     Invoke-Native "createdb" ($maintenanceClient + @("--template", "template0", $RestoredDatabase)) "Unable to create the PostgreSQL restored database."
+    $created.Add($RestoredDatabase)
     Invoke-Native "pg_restore" ($client + @("--exit-on-error", "--no-owner", "--no-privileges", "--dbname", $RestoredDatabase, $dump)) "PostgreSQL recovery restore failed."
     $env:SHARPACCESS_POSTGRES_TEST_CONNECTION_STRING = New-TestConnectionString $hostName $port $username $password $RestoredDatabase
     $env:SHARPACCESS_POSTGRES_RECOVERY_VERIFY = "true"
@@ -101,6 +109,7 @@ try {
 catch { $operationFailure = $_; throw }
 finally {
     foreach ($database in @($RestoredDatabase, $SourceDatabase)) {
+        if (!$IsWindows -and !$created.Contains($database)) { continue }
         try { Invoke-Native "dropdb" ($maintenanceClient + @("--if-exists", "--force", $database)) "Unable to clean PostgreSQL recovery database $database." } catch { $cleanupFailures.Add($_.Exception.Message) }
     }
     Remove-Item -LiteralPath $dump -Force -ErrorAction SilentlyContinue

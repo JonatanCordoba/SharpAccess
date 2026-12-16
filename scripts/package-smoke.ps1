@@ -15,7 +15,7 @@ function Assert-SmokeRootOutsideRepository([string]$Root, [string]$SmokeRoot) {
     }
 }
 
-if (-not [OperatingSystem]::IsWindows()) { throw "SharpAccess package smoke is supported on Windows only." }
+& (Join-Path $PSScriptRoot 'engineering-platform.ps1')
 $root = Resolve-SharpAccessRepositoryRoot $RepositoryRoot
 . (Join-Path $root "scripts/provider-status.ps1")
 $packages = Join-Path $root "artifacts/packages"
@@ -38,10 +38,8 @@ foreach ($package in $supportedPackages) {
     }
 }
 
-$smokeRoot = Join-Path ([System.IO.Path]::GetTempPath()) "sharpaccess-package-smoke/windows"
+$smokeRoot = [IO.Directory]::CreateTempSubdirectory('sharpaccess-package-smoke-').FullName
 Assert-SmokeRootOutsideRepository -Root $root -SmokeRoot $smokeRoot
-Remove-Item -LiteralPath $smokeRoot -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Path $smokeRoot -Force | Out-Null
 $previousLocation = (Get-Location).Path
 $previousNuGetPackages = [Environment]::GetEnvironmentVariable("NUGET_PACKAGES", "Process")
 $env:NUGET_PACKAGES = Join-Path $smokeRoot ".nuget/packages"
@@ -52,7 +50,7 @@ try {
 
     $projectFile = Join-Path (Get-Location).Path "PackageConsumer.csproj"
     $projectText = Get-Content -LiteralPath $projectFile -Raw
-    $projectText = $projectText.Replace("<PropertyGroup>", "<PropertyGroup>`n    <NuGetAudit>false</NuGetAudit>")
+    $projectText = $projectText.Replace("<PropertyGroup>", "<PropertyGroup>`n    <NuGetAudit>true</NuGetAudit><NuGetAuditMode>all</NuGetAuditMode><WarningsAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>")
     Set-Content -LiteralPath $projectFile -Value $projectText -Encoding UTF8
 
     $nugetConfigPath = "NuGet.Config"
@@ -127,4 +125,5 @@ try {
 finally {
     Set-Location -LiteralPath $previousLocation
     [Environment]::SetEnvironmentVariable("NUGET_PACKAGES", $previousNuGetPackages, "Process")
+    [IO.Directory]::Delete($smokeRoot,$true)
 }
