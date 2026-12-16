@@ -49,7 +49,11 @@ try {
     Reject 'shell' { Assert-NoForbiddenTopology @('scripts/demo.sh') } 'Forbidden'
     Reject 'lock' { Assert-LockFileOwnership @($project,'src/Packages.lock.json') } 'missing'
     Reject 'shared' { Assert-LockFileOwnership @($project,'src/two.csproj','src/packages.lock.json') } 'share'
-    $projectNames = @(Get-ChildItem $root -Filter '*.csproj' -Recurse | ForEach-Object { [IO.Path]::GetRelativePath($root,$_.FullName).Replace('\','/') })
+    # Use the same Git inventory as the structure gate. Never silently drop tracked governance.
+    $active = @(Get-ActiveRepositoryFiles $root)
+    if ($active -cmatch '^SharpAccess-governance/') { throw 'Governance must be ignored and untracked.' }
+    $projectNames = @($active -match '\.csproj$')
+    Assert-SolutionAgreement $root $projectNames
     $projectNames[0] = $projectNames[0].ToUpperInvariant()
     Reject 'solution' { Assert-SolutionAgreement $work $projectNames } 'disagree'
     Reject 'environment' { Assert-NoSecrets $work @('.env') } 'environment'

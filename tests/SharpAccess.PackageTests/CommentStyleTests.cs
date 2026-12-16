@@ -41,7 +41,27 @@ public sealed partial class CommentStyleTests
     public void HandwrittenCSharpUsesApprovedCommentStyles()
     {
         string root = FindRepositoryRoot();
-        string[] files = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+        // Fail on tracked or unignored private inputs before pruning only this root child.
+        string governance = Path.Combine(root, "SharpAccess-governance");
+        if (Directory.Exists(governance))
+        {
+            using var git = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git")
+            {
+                WorkingDirectory = root,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                ArgumentList = { "ls-files", "--cached", "--others", "--exclude-standard", "--", "SharpAccess-governance" }
+            }) ?? throw new InvalidOperationException("Git unavailable.");
+            string listed = git.StandardOutput.ReadToEnd();
+            git.WaitForExit();
+            Assert.Equal(0, git.ExitCode);
+            Assert.True(listed.Length == 0, "Governance must be ignored and untracked.");
+        }
+
+        string[] files = Directory.EnumerateFiles(root, "*.cs", SearchOption.TopDirectoryOnly)
+            .Concat(Directory.EnumerateDirectories(root)
+                .Where(directory => !string.Equals(directory, governance, StringComparison.Ordinal))
+                .SelectMany(directory => Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)))
             .Where(file => IsHandwrittenSource(root, file))
             .Order(StringComparer.Ordinal)
             .ToArray();
