@@ -29,6 +29,7 @@ Use this directory for decisions that materially affect package identity, public
 | [0021](0021-postgresql-support-promotion.md) | Promote PostgreSQL through one exact-revision provider-specific evidence gate. |
 | [0022](0022-host-identity-key.md) | Encode scoped host identifiers in one immutable typed binary format. |
 | [0023](0023-authoritative-host-lifecycle.md) | Revalidate a trusted host identity against its exact lifecycle revision. |
+| [0024](0024-security-subject-association.md) | Bind an independent security subject to one host account lifetime. |
 
 Each ADR should record:
 

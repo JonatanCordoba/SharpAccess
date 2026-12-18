@@ -403,6 +403,15 @@ function Read-TrxSummary([string]$Path, [int]$ExitCode) {
 
 # Bind each invariant to its reviewed xUnit assertion site. Test movement requires re-review.
 $script:assertionSites = @{
+    SubjectGeneration = 'SecuritySubjectTests.IndependentCandidates NotEqual 26'
+    SubjectMissing = 'SecuritySubjectTests.RejectMissingKey Throws 35'
+    SubjectLifetime = 'SecuritySubjectTests.RejectMissingIncarnation Throws 44'
+    SubjectReverse = 'SecuritySubjectTests.RejectDifferentSubject False 83'
+    SubjectBinding = 'SecuritySubjectTests.RejectDifferentIdentity False 93'
+    SubjectTerminal = 'SecuritySubjectTests.PreserveTombstone False 113'
+    SubjectContinuity = 'SecuritySubjectTests.RetainSubjectIdentifier Equal 126'
+    SubjectRevival = 'SecuritySubjectTests.RejectRetiredPair False 136'
+    SubjectTarget = 'SecuritySubjectTests.RejectStaleRetirement Throws 148'
     LifecycleKey = 'HostIdentityRevalidationTests.RejectDifferentIdentity False 58'
     LifecycleIncarnation = 'HostIdentityRevalidationTests.RequireIncarnation False 70'
     LifecycleState = 'HostIdentityRevalidationTests.RejectUnsafeState False 91'

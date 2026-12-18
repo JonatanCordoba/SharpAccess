@@ -550,6 +550,132 @@
       "newText": "return snapshot",
       "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
       "invariant": "LifecyclePostCancel"
+    },
+    {
+      "id": "subject-generation",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/SecuritySubject.cs",
+      "oldText": "Id = Guid.NewGuid();",
+      "newText": "Id = new Guid(\"9b935b85-af3f-43ba-950b-7542644f4985\");",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "SubjectGeneration"
+    },
+    {
+      "id": "subject-missing",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/SecuritySubject.cs",
+      "oldText": "key is null || !key.HasIncarnation",
+      "newText": "!key.HasIncarnation",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "SubjectMissing"
+    },
+    {
+      "id": "subject-lifetime",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/SecuritySubject.cs",
+      "oldText": "key is null || !key.HasIncarnation",
+      "newText": "key is null",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "SubjectLifetime"
+    },
+    {
+      "id": "subject-reverse",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/SecuritySubject.cs",
+      "oldText": "Id == expectedId && Key.Equals(expectedKey)",
+      "newText": "Key.Equals(expectedKey)",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "SubjectReverse"
+    },
+    {
+      "id": "subject-binding",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/SecuritySubject.cs",
+      "oldText": "Id == expectedId && Key.Equals(expectedKey)",
+      "newText": "Id == expectedId",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "SubjectBinding"
+    },
+    {
+      "id": "subject-terminal",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/SecuritySubject.cs",
+      "oldText": "IsRetired = true;",
+      "newText": "IsRetired = false;",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "SubjectTerminal"
+    },
+    {
+      "id": "subject-continuity",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/SecuritySubject.cs",
+      "oldText": "Id = original.Id;",
+      "newText": "Id = Guid.NewGuid();",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "SubjectContinuity"
+    },
+    {
+      "id": "subject-revival",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/SecuritySubject.cs",
+      "oldText": "!IsRetired && Identifies(expectedId, expectedKey)",
+      "newText": "Identifies(expectedId, expectedKey)",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "SubjectRevival"
+    },
+    {
+      "id": "subject-target",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/SecuritySubject.cs",
+      "oldText": "if (!Identifies(expectedId, expectedKey))",
+      "newText": "if (expectedId == Guid.Empty)",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "SubjectTarget"
     }
   ]
 }
