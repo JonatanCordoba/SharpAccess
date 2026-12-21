@@ -403,6 +403,16 @@ function Read-TrxSummary([string]$Path, [int]$ExitCode) {
 
 # Bind each invariant to its reviewed xUnit assertion site. Test movement requires re-review.
 $script:assertionSites = @{
+    SqliteRevision = 'SqliteFirstBindingTests.RequireAtomicBinding Null 91'
+    SqliteSlots = 'SqliteFirstBindingTests.RequireAtomicBinding Equal 116'
+    SqliteClaim = 'SqliteFirstBindingTests.RequireAtomicBinding Equal 125'
+    SqliteCompensation = 'SqliteFirstBindingTests.RequireAtomicBinding Equal 148'
+    ExistingSelection = 'SqliteAdmissionTests.RequireExistingFile Throws 45'
+    FileBoundary = 'SqliteAdmissionTests.RequireExistingFile Throws 29'
+    ImmediateReservation = 'SqliteAdmissionTests.RequireExistingFile Throws 76'
+    SqliteInitialization = 'SqliteAdmissionTests.RequireExistingFile Throws 79'
+    SqliteLedger = 'SqliteAdmissionTests.RequireExistingFile Throws 104'
+    SqliteShape = 'SqliteAdmissionTests.RequireExistingFile Throws 108'
     RecoverGeneration = 'PostgresBindingRecoveryTests.InvalidateOnce False 43'
     RecoverIdentity = 'PostgresBindingRecoveryTests.InvalidateOnce Equal 64'
     RecoverCompensate = 'PostgresBindingRecoveryTests.InvalidateOnce Equal 80'

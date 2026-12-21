@@ -1155,7 +1155,7 @@
         "Release"
       ],
       "critical": true,
-      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "path": "src/SharpAccess.Core/Identity/FirstBinding.cs",
       "oldText": " && intent.Operation == challenge.Correlation",
       "newText": " && intent.Operation != Guid.Empty",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
@@ -1194,7 +1194,7 @@
         "Release"
       ],
       "critical": true,
-      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "path": "src/SharpAccess.Core/Identity/FirstBinding.cs",
       "oldText": "state.Grants == 0",
       "newText": "state.Grants >= 0",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
@@ -1290,6 +1290,136 @@
       "newText": "SET v=v+2",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "RecoverCompensate"
+    },
+    {
+      "id": "sqlite-admission-existingselection",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionFile.cs",
+      "oldText": "supplied.Mode != SqliteOpenMode.ReadWrite",
+      "newText": "supplied.Mode == SqliteOpenMode.Memory",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "ExistingSelection"
+    },
+    {
+      "id": "sqlite-admission-fileboundary",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionFile.cs",
+      "oldText": "!file.Exists || file.Length < 100",
+      "newText": "file.Exists && file.Length < 100",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "FileBoundary"
+    },
+    {
+      "id": "sqlite-admission-immediatereservation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionFile.cs",
+      "oldText": "deferred: false",
+      "newText": "deferred: true",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "ImmediateReservation"
+    },
+    {
+      "id": "sqlite-admission-sqliteinitialization",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionSchema.cs",
+      "oldText": "spent is 0L && ensure",
+      "newText": "spent is 0L && (ensure || epoch == 1)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteInitialization"
+    },
+    {
+      "id": "sqlite-admission-sqliteledger",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionSchema.cs",
+      "oldText": "id=1 AND digest=@d",
+      "newText": "id=1 AND length(digest)=length(@d)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteLedger"
+    },
+    {
+      "id": "sqlite-admission-sqliteshape",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionSchema.cs",
+      "oldText": "!shape.SetEquals(expected)",
+      "newText": "!shape.IsSubsetOf(expected)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteShape"
+    },
+    {
+      "id": "sqlite-binding-sqliterevision",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "a.h=@h",
+      "newText": "a.h>=@h",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteRevision"
+    },
+    {
+      "id": "sqlite-binding-sqliteslots",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "(@op,1),(@op,2)",
+      "newText": "(@op,1),(@op,4)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteSlots"
+    },
+    {
+      "id": "sqlite-binding-sqliteclaim",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteBindingRecovery.cs",
+      "oldText": "r.nonce=@nonce",
+      "newText": "length(r.nonce)=length(@nonce)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteClaim"
+    },
+    {
+      "id": "sqlite-binding-sqlitecompensation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteBindingRecovery.cs",
+      "oldText": "SET v=v+1",
+      "newText": "SET v=v+2",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteCompensation"
     }
   ]
 }
