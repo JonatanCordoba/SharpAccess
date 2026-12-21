@@ -137,7 +137,7 @@ public sealed class MutationRunnerContractTests
         }
 
         if ($Scenario -eq 'catalog') {
-            $expected = @{PullRequest=75; Weekly=75; ProviderPromotion=44; Release=113}
+            $expected = @{PullRequest=75; Weekly=75; ProviderPromotion=46; Release=115}
             foreach ($tierName in $expected.Keys) {
                 if (@(Select-Mutations $catalog $tierName @() '' $repo).Count -ne $expected[$tierName]) { throw 'Tier membership.' }
             }

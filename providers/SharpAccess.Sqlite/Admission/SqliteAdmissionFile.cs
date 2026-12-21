@@ -13,13 +13,7 @@ internal static class SqliteAdmissionFile
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (!Path.IsPathFullyQualified(approvedPath) || Path.GetFullPath(approvedPath) != approvedPath
-            || supplied is not null && (supplied.DataSource != approvedPath || supplied.Mode != SqliteOpenMode.ReadWrite))
-        {
-            throw new ArgumentException("Unapproved file selection.");
-        }
-
-        var file = new FileInfo(approvedPath);
+        var file = Select(approvedPath, supplied);
         CheckBoundary(file);
         var options = new SqliteConnectionStringBuilder
         {
@@ -65,6 +59,26 @@ internal static class SqliteAdmissionFile
         return tx;
     }
 
+    // Pin both host-supplied and default paths to one absolute, canonical file without redirected parents.
+    private static FileInfo Select(string approvedPath, SqliteConnectionStringBuilder? supplied)
+    {
+        if (!Path.IsPathFullyQualified(approvedPath) || Path.GetFullPath(approvedPath) != approvedPath
+            || supplied is not null && (supplied.DataSource != approvedPath || supplied.Mode != SqliteOpenMode.ReadWrite))
+        {
+            throw new ArgumentException("Unapproved file selection.");
+        }
+
+        var file = new FileInfo(approvedPath);
+        for (var directory = file.Directory; directory is not null; directory = directory.Parent)
+        {
+            if (directory.LinkTarget is not null)
+            {
+                throw new InvalidOperationException("Redirected directory.");
+            }
+        }
+        return file;
+    }
+
     // Reject missing, empty and redirected paths. Symlinked sidecars can redirect SQLite writes.
     // ACLs and device/inode pinning remain commissioning obligations of the trusted file owner.
     private static void CheckBoundary(FileInfo file)
@@ -74,13 +88,6 @@ internal static class SqliteAdmissionFile
             throw new InvalidDataException("Existing database required.");
         }
 
-        for (var directory = file.Directory; directory is not null; directory = directory.Parent)
-        {
-            if (directory.LinkTarget is not null)
-            {
-                throw new InvalidOperationException("Redirected directory.");
-            }
-        }
         if (!OperatingSystem.IsWindows()
             && (((int)file.UnixFileMode | (int)file.Directory!.UnixFileMode) & 63) != 0)
         {

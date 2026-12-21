@@ -1550,6 +1550,32 @@
       "newText": " || subject == new Guid(-1, -1, -1, 255, 255, 255, 255, 255, 255, 255, 255)",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "CandidateSubject"
+    },
+    {
+      "id": "postgres-fence-cardinality",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresHostFence.cs",
+      "oldText": "LIMIT 2",
+      "newText": "LIMIT 1",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "FenceCardinality"
+    },
+    {
+      "id": "sqlite-file-timeout",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionFile.cs",
+      "oldText": "DefaultTimeout = 1",
+      "newText": "DefaultTimeout = 5",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "FileTimeout"
     }
   ]
 }

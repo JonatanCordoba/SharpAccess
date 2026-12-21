@@ -37,14 +37,20 @@ internal static class CandidateBearer
         options.Events.OnTokenValidated = context => CheckAsync(context, profile, selected);
     }
 
+    // Reject incompatible token headers and ambiguous issuer-scoped subjects before looking up a handle.
+    private static bool HasSubject(JsonWebToken jwt, CandidateProfile profile, out Guid subject)
+    {
+        subject = Guid.Empty;
+        return !(jwt.EncodedToken.Length > 8192 || jwt.Kid != profile.VerificationKey.KeyId
+            || jwt.Audiences.Count() != 1 || !Guid.TryParseExact(jwt.Subject, "D", out subject) || subject == Guid.Empty);
+    }
+
     // Require a fresh authoritative lookup even for a valid signature. Only the internal subject
     // survives authentication. No token-supplied tenant, role or permission becomes an authority.
     private static async Task CheckAsync(TokenValidatedContext context,
         CandidateProfile profile, CandidateInstallation selected)
     {
-        if (context.SecurityToken is not JsonWebToken jwt || jwt.EncodedToken.Length > 8192
-            || jwt.Kid != profile.VerificationKey.KeyId || jwt.Audiences.Count() != 1
-            || !Guid.TryParseExact(jwt.Subject, "D", out var subject) || subject == Guid.Empty
+        if (context.SecurityToken is not JsonWebToken jwt || !HasSubject(jwt, profile, out var subject)
             || !jwt.TryGetPayloadValue<string>("ctx", out var reference) || !AccessContext.IsCanonical(reference))
         {
             context.Fail("Invalid candidate token.");

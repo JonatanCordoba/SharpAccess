@@ -20,6 +20,6 @@ internal static class FirstBinding
     {
         return state.Security == 0 && state.Grants == 0 && state.Catalog == 0
             && state.Scope.HasValue == (state.Key.Encode()[17] == 1)
-            && state.Scope is null or { Membership: 0, Grants: 0, Catalog: 0 };
+            && state.Scope == (state.Scope is { } local ? new TenantRevisions(local.Tenant, 0, 0, 0) : null);
     }
 }

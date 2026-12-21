@@ -403,6 +403,8 @@ function Read-TrxSummary([string]$Path, [int]$ExitCode) {
 
 # Bind each invariant to its reviewed xUnit assertion site. Test movement requires re-review.
 $script:assertionSites = @{
+    FenceCardinality = 'PostgresHostFenceTests.CompareCurrentHost False 73'
+    FileTimeout = 'SqliteAdmissionTests.RequireExistingFile Equal 69'
     CandidateReadiness = 'CandidateApplicationTests.RejectAmbiguousCommissioning Throws 74'
     CandidateSelection = 'CandidateApplicationTests.RejectAmbiguousCommissioning Throws 58'
     CandidateMode = 'CandidateApplicationTests.RejectAmbiguousCommissioning Throws 55'

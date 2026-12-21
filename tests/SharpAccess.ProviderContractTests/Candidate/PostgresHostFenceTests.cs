@@ -13,7 +13,7 @@ namespace SharpAccess.ProviderContractTests;
 public sealed class PostgresHostFenceTests
 {
     // Keep the proof fixed while changing each protected coordinate independently.
-    [PostgresFact]
+    [PostgresFact] [Trait("MutationInvariant", "FenceCardinality")]
     [Trait("MutationInvariant", "PostgresHostFence")]
     public async Task CompareCurrentHost()
     {

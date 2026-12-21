@@ -10,7 +10,7 @@ namespace SharpAccess.ProviderContractTests;
 public sealed class SqliteAdmissionTests
 {
     // Exercise both real SQLite journal modes on separate files and independent physical handles.
-    [Fact]
+    [Fact] [Trait("MutationInvariant", "FileTimeout")]
     [Trait("MutationInvariant", "ExistingSelection")]
     [Trait("MutationInvariant", "FileBoundary")]
     [Trait("MutationInvariant", "ImmediateReservation")]

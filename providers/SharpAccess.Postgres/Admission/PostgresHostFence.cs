@@ -34,14 +34,20 @@ internal static class PostgresHostFence
         command.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = key[..^17] });
         await using var rows = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await rows.ReadAsync(cancellationToken).ConfigureAwait(false)
-            || rows.GetGuid(0) != new Guid(key.AsSpan(^16), bigEndian: true)
-            || rows.GetInt64(1) != expected.State.Host
-            || !rows.GetBoolean(2) || rows.GetBoolean(3))
+            || Rejected(rows, key, expected))
         {
             return false;
         }
 
         return !await rows.ReadAsync(cancellationToken).ConfigureAwait(false)
             && proof.Matches(expected, expected.State, candidate);
+    }
+
+    // A matching revision is valid only for the exact incarnation while it is eligible and nonterminal.
+    private static bool Rejected(NpgsqlDataReader rows, byte[] key, AdmissionChallenge expected)
+    {
+        return rows.GetGuid(0) != new Guid(key.AsSpan(^16), bigEndian: true)
+            || rows.GetInt64(1) != expected.State.Host
+            || !rows.GetBoolean(2) || rows.GetBoolean(3);
     }
 }

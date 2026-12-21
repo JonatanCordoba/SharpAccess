@@ -31,7 +31,7 @@ internal readonly record struct AdmissionState(
         && ValidRevisions() && MatchesScope();
 
     // Limit both server-configured identifiers before comparing an incoming context.
-    private static bool ValidName(string name) =>
+    internal static bool ValidName(string name) =>
         name is { Length: > 0 and <= 256 } && !string.IsNullOrWhiteSpace(name);
 
     // A zero generation is valid. Negative values, including partially invalid tenant tuples, are not.

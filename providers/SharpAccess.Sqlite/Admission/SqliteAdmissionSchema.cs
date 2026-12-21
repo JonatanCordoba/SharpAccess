@@ -46,6 +46,23 @@ internal static class SqliteAdmissionSchema
         var script = Migration.ReplaceLineEndings("\n");
         var expected = script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var digest = SHA256.HashData(Encoding.UTF8.GetBytes(script));
+        var shape = ApplyPermit(cmd, installation, realm, epoch, ensure, script, digest);
+        if (!shape.SetEquals(expected))
+        {
+            throw new InvalidOperationException("Incorrect owned schema.");
+        }
+        cmd.CommandText = "SELECT 1 FROM main.sa_ledger WHERE id=1 AND digest=@d";
+        if (cmd.ExecuteScalar() is not 1L)
+        {
+            throw new InvalidOperationException("Missing or mismatched ledger.");
+        }
+        token.ThrowIfCancellationRequested();
+    }
+
+    // Read and consume the exact one-use deployment permit under the same reservation as the migration.
+    private static HashSet<string> ApplyPermit(SqliteCommand cmd, Guid installation, Guid realm, long epoch,
+        bool ensure, string script, byte[] digest)
+    {
         var shape = ReadShape(cmd);
         cmd.Parameters.AddWithValue("@i", installation.ToByteArray(true));
         cmd.Parameters.AddWithValue("@r", realm.ToByteArray(true));
@@ -70,16 +87,7 @@ internal static class SqliteAdmissionSchema
         {
             throw new InvalidOperationException("Initialization denied.");
         }
-        if (!shape.SetEquals(expected))
-        {
-            throw new InvalidOperationException("Incorrect owned schema.");
-        }
-        cmd.CommandText = "SELECT 1 FROM main.sa_ledger WHERE id=1 AND digest=@d";
-        if (cmd.ExecuteScalar() is not 1L)
-        {
-            throw new InvalidOperationException("Missing or mismatched ledger.");
-        }
-        token.ThrowIfCancellationRequested();
+        return shape;
     }
 
     // Only a fixed host fixture is admitted. Reject extra triggers, views and indexes on protected

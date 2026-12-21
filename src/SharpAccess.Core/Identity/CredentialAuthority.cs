@@ -44,8 +44,7 @@ internal sealed class CredentialAuthority
     // Compare the complete configured realm and verification mode at startup.
     internal bool IsFor(AdmissionDomain expected, bool mapped) =>
         expected == domain && mapped == UsesMappedHash && domain.Installation != Guid.Empty && domain.Realm != Guid.Empty
-        && domain.Issuer is { Length: > 0 and <= 256 } && !string.IsNullOrWhiteSpace(domain.Issuer)
-        && domain.Audience is { Length: > 0 and <= 256 } && !string.IsNullOrWhiteSpace(domain.Audience);
+        && AdmissionState.ValidName(domain.Issuer) && AdmissionState.ValidName(domain.Audience);
 
     // For mapped Argon2id mode the server injects validated host pepper options and a warmed dummy hash.
     // A missing account must never succeed, even when the dummy password is guessed.
