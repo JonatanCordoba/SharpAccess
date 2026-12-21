@@ -1082,6 +1082,71 @@
       "newText": "version >= SecurityAtCommit",
       "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
       "invariant": "RecoveryCompensation"
+    },
+    {
+      "id": "postgres-host-fence",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresHostFence.cs",
+      "oldText": "|| rows.GetInt64(1) != expected.State.Host",
+      "newText": "|| rows.GetInt64(1) < expected.State.Host",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresHostFence"
+    },
+    {
+      "id": "postgres-admission-permit",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresAdmissionSchema.cs",
+      "oldText": "AND db=current_database() AND enabled AND NOT pg_is_in_recovery()",
+      "newText": "AND db=current_database() AND NOT pg_is_in_recovery()",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresPermit"
+    },
+    {
+      "id": "postgres-admission-shape",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresAdmissionSchema.cs",
+      "oldText": "WHERE a.attnum>0",
+      "newText": "WHERE a.attnum>0 AND r.relname<>'audit'",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresShape"
+    },
+    {
+      "id": "postgres-admission-digest",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresAdmissionSchema.cs",
+      "oldText": "Migration.ReplaceLineEndings(\"\\n\")",
+      "newText": "Migration.ReplaceLineEndings(\"\\n\") + \"\\n\"",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresDigest"
+    },
+    {
+      "id": "postgres-admission-install",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresAdmissionSchema.cs",
+      "oldText": "recorded is DBNull && ensure",
+      "newText": "recorded is DBNull",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresInstall"
     }
   ]
 }
