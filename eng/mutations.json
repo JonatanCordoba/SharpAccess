@@ -1221,8 +1221,8 @@
       ],
       "critical": true,
       "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
-      "oldText": "USING(installation,epoch)",
-      "newText": "USING(installation)",
+      "oldText": "USING(installation,epoch)\n            WHERE installation=$1 AND operation=$2",
+      "newText": "USING(installation)\n            WHERE installation=$1 AND operation=$2",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "JournalClaim"
     },
