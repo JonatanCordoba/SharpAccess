@@ -15,7 +15,7 @@ namespace SharpAccess.ProviderContractTests;
 public sealed class SqliteFirstBindingTests
 {
     // Prove native transaction atomicity before and after reopening a committed binding.
-    [Fact]
+    [Fact] [Trait("MutationInvariant", "SqliteAccessRevision")]
     [Trait("MutationInvariant", "SqliteRevision")]
     [Trait("MutationInvariant", "SqliteSlots")]
     [Trait("MutationInvariant", "SqliteClaim")]
@@ -114,6 +114,21 @@ public sealed class SqliteFirstBindingTests
                             WHERE b.k=@k AND b.s=@s AND r.nonce=@n AND c.handle=@handle AND p.locator=@l
                             """;
                         Assert.Equal(3L, command.ExecuteScalar());
+                        var access = context.Reference;
+                        var current = SqliteFirstAccess.Read(apply, domain, 1, subject.Id, access, default);
+                        Assert.Equal((intent, challenge.Nonce, 37L), current);
+                        Assert.Null(SqliteFirstAccess.Read(apply, domain, 1, subject.Id, "legacy", default));
+                        Assert.Null(SqliteFirstAccess.Read(apply, domain, 1, Guid.NewGuid(), access, default));
+                        Assert.Null(SqliteFirstAccess.Read(apply, domain, 2, subject.Id, access, default));
+                        apply.Save("live");
+                        foreach (var alter in new[] { "UPDATE host_anchor SET h=h+1", "UPDATE host_anchor SET life=randomblob(16)",
+                            "UPDATE sa_subject SET v=1", "DELETE FROM sa_audit WHERE slot=1", "UPDATE sa_access SET expires=0" })
+                        {
+                            command.CommandText = alter;
+                            command.ExecuteNonQuery();
+                            Assert.Null(SqliteFirstAccess.Read(apply, domain, 1, subject.Id, access, default));
+                            apply.Rollback("live");
+                        }
                         apply.Commit();
                     }
 

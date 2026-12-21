@@ -12,7 +12,7 @@ namespace SharpAccess.ProviderContractTests;
 public sealed class PostgresBindingJournalTests
 {
     // Missing witnesses cannot admit and a stale, foreign, or resolved claim cannot clear an intent.
-    [PostgresFact]
+    [PostgresFact] [Trait("MutationInvariant", "AccessAcknowledgement")]
     [Trait("MutationInvariant", "JournalReserve")]
     [Trait("MutationInvariant", "JournalClaim")]
     [Trait("MutationInvariant", "JournalComplete")]
@@ -95,7 +95,15 @@ public sealed class PostgresBindingJournalTests
             Assert.Equal((int)outcome, await setup.ExecuteScalarAsync());
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 PostgresBindingJournal.CompleteAsync(tx, intent, outcome, default));
+            Assert.Equal(outcome == BindingOutcome.Acknowledged, await PostgresBindingJournal.AcknowledgedAsync(
+                tx, domain, subject.Id, (intent, challenge.Nonce, 19), default));
             await tx.RollbackAsync("pending");
+        }
+        foreach (var invalid in new[] { intent, intent with { Installation = Guid.NewGuid() },
+            intent with { Operation = Guid.Empty }, intent with { Required = AdmissionEvents.Rotated } })
+        {
+            Assert.False(await PostgresBindingJournal.AcknowledgedAsync(tx, domain, subject.Id,
+                (invalid, challenge.Nonce, 19), default));
         }
         await tx.RollbackAsync();
     }

@@ -403,10 +403,20 @@ function Read-TrxSummary([string]$Path, [int]$ExitCode) {
 
 # Bind each invariant to its reviewed xUnit assertion site. Test movement requires re-review.
 $script:assertionSites = @{
+    CandidateReadiness = 'CandidateApplicationTests.RejectAmbiguousCommissioning Throws 74'
+    CandidateSelection = 'CandidateApplicationTests.RejectAmbiguousCommissioning Throws 58'
+    CandidateMode = 'CandidateApplicationTests.RejectAmbiguousCommissioning Throws 55'
+    CandidateDomain = 'CandidateApplicationTests.RejectAmbiguousCommissioning False 38'
+    CandidateType = 'CandidateApplicationTests.CheckEachProtectedUse Equal 160'
+    CandidateOnline = 'CandidateApplicationTests.CheckEachProtectedUse Equal 152'
+    CandidateSubject = 'CandidateApplicationTests.CheckEachProtectedUse Equal 165'
+    PostgresAccessRevision = 'PostgresFirstBindingTests.RequireAtomicFirstUse Null 146'
+    SqliteAccessRevision = 'SqliteFirstBindingTests.RequireAtomicBinding Null 129'
+    AccessAcknowledgement = 'PostgresBindingJournalTests.RequireIndependentGeneration Equal 98'
     SqliteRevision = 'SqliteFirstBindingTests.RequireAtomicBinding Null 91'
     SqliteSlots = 'SqliteFirstBindingTests.RequireAtomicBinding Equal 116'
-    SqliteClaim = 'SqliteFirstBindingTests.RequireAtomicBinding Equal 125'
-    SqliteCompensation = 'SqliteFirstBindingTests.RequireAtomicBinding Equal 148'
+    SqliteClaim = 'SqliteFirstBindingTests.RequireAtomicBinding Equal 140'
+    SqliteCompensation = 'SqliteFirstBindingTests.RequireAtomicBinding Equal 163'
     ExistingSelection = 'SqliteAdmissionTests.RequireExistingFile Throws 45'
     FileBoundary = 'SqliteAdmissionTests.RequireExistingFile Throws 29'
     ImmediateReservation = 'SqliteAdmissionTests.RequireExistingFile Throws 76'

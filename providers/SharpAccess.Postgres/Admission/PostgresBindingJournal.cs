@@ -123,4 +123,36 @@ internal static class PostgresBindingJournal
             throw new InvalidOperationException("Lost recovery claim.");
         }
     }
+
+    // Require positive delivery acknowledgement and an unchanged independent generation. Recovered,
+    // pending or quarantined work cannot be used even if the restored local tuple appears current.
+    internal static async Task<bool> AcknowledgedAsync(NpgsqlTransaction tx, AdmissionDomain domain, Guid subject,
+        (AdmissionIntent Intent, Guid Nonce, long Host) observed, CancellationToken token)
+    {
+        var intent = observed.Intent;
+        if (!intent.IsValid() || intent.Installation != domain.Installation
+            || intent.Required != (AdmissionEvents.Bound | AdmissionEvents.Issued))
+        {
+            return false;
+        }
+        const string sql = """
+            SELECT true FROM sa_witness.work w JOIN sa_witness.generation g USING(installation,epoch)
+            WHERE installation=@i AND epoch=@e AND g.realm=@realm AND g.issuer=@issuer AND g.audience=@audience
+              AND g.enabled AND NOT pg_catalog.pg_is_in_recovery()
+              AND w.operation=@op AND w.binding=@b AND w.nonce=@n AND w.s=@s AND w.h=@h AND w.outcome=1
+            FOR SHARE OF g
+            """;
+        await using var cmd = new NpgsqlCommand(sql, tx.Connection, tx) { CommandTimeout = 5 };
+        cmd.Parameters.AddWithValue("i", intent.Installation);
+        cmd.Parameters.AddWithValue("e", intent.Epoch);
+        cmd.Parameters.AddWithValue("realm", domain.Realm);
+        cmd.Parameters.AddWithValue("issuer", domain.Issuer);
+        cmd.Parameters.AddWithValue("audience", domain.Audience);
+        cmd.Parameters.AddWithValue("op", intent.Operation);
+        cmd.Parameters.AddWithValue("b", intent.Binding);
+        cmd.Parameters.AddWithValue("n", observed.Nonce);
+        cmd.Parameters.AddWithValue("s", subject);
+        cmd.Parameters.AddWithValue("h", observed.Host);
+        return await cmd.ExecuteScalarAsync(token).ConfigureAwait(false) is true;
+    }
 }

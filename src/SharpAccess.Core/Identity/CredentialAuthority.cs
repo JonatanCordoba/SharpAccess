@@ -38,6 +38,15 @@ internal sealed class CredentialAuthority
         clock = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
+    // Commissioned mode is assigned by construction. A host cannot relabel a trusted callback as mapped.
+    private bool UsesMappedHash { get; init; }
+
+    // Compare the complete configured realm and verification mode at startup.
+    internal bool IsFor(AdmissionDomain expected, bool mapped) =>
+        expected == domain && mapped == UsesMappedHash && domain.Installation != Guid.Empty && domain.Realm != Guid.Empty
+        && domain.Issuer is { Length: > 0 and <= 256 } && !string.IsNullOrWhiteSpace(domain.Issuer)
+        && domain.Audience is { Length: > 0 and <= 256 } && !string.IsNullOrWhiteSpace(domain.Audience);
+
     // For mapped Argon2id mode the server injects validated host pepper options and a warmed dummy hash.
     // A missing account must never succeed, even when the dummy password is guessed.
     internal static CredentialAuthority Mapped(
@@ -55,7 +64,7 @@ internal sealed class CredentialAuthority
             }
 
             return await observation.VerifyAsync(hasher, password, token).ConfigureAwait(false);
-        }, limiter, timeProvider);
+        }, limiter, timeProvider) { UsesMappedHash = true };
 
     // Reject foreign challenges and malformed input before dispatching the configured verifier.
     private bool Accepts(AdmissionChallenge challenge, string password) =>

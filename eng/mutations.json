@@ -1420,6 +1420,136 @@
       "newText": "SET v=v+2",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "SqliteCompensation"
+    },
+    {
+      "id": "access-postgresaccessrevision",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstAccess.cs",
+      "oldText": "a.revision=r.h",
+      "newText": "a.revision>=r.h",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresAccessRevision"
+    },
+    {
+      "id": "access-sqliteaccessrevision",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstAccess.cs",
+      "oldText": "a.h=r.h",
+      "newText": "a.h>=r.h",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteAccessRevision"
+    },
+    {
+      "id": "access-accessacknowledgement",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "w.outcome=1",
+      "newText": "w.outcome>=1",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "AccessAcknowledgement"
+    },
+    {
+      "id": "host-candidatereadiness",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateApplication.cs",
+      "oldText": "observed != profile.Domain",
+      "newText": "observed.Realm != profile.Domain.Realm",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateReadiness"
+    },
+    {
+      "id": "host-candidateselection",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateApplication.cs",
+      "oldText": "available.Single(adapter",
+      "newText": "available.First(adapter",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateSelection"
+    },
+    {
+      "id": "host-candidatemode",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateApplication.cs",
+      "oldText": "profile.Credential == CandidateCredential.Mapped",
+      "newText": "profile.Credential == (CandidateCredential)0",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateMode"
+    },
+    {
+      "id": "host-candidatedomain",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "mapped == UsesMappedHash",
+      "newText": "(mapped || !UsesMappedHash)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateDomain"
+    },
+    {
+      "id": "host-candidatetype",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateBearer.cs",
+      "oldText": "ValidTypes = [\"sa-first+jwt\"]",
+      "newText": "ValidTypes = [\"sa-first+jwt\", \"JWT\"]",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateType"
+    },
+    {
+      "id": "host-candidateonline",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateBearer.cs",
+      "oldText": "!current || jwt.ValidTo",
+      "newText": "!current && jwt.ValidTo",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateOnline"
+    },
+    {
+      "id": "host-candidatesubject",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateBearer.cs",
+      "oldText": " || subject == Guid.Empty",
+      "newText": " || subject == new Guid(-1, -1, -1, 255, 255, 255, 255, 255, 255, 255, 255)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateSubject"
     }
   ]
 }

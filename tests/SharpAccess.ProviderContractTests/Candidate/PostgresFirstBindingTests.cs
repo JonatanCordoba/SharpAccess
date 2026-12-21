@@ -16,7 +16,7 @@ namespace SharpAccess.ProviderContractTests;
 public sealed class PostgresFirstBindingTests
 {
     // Both credential modes must bind the exact lifetime once, with a receipt and both audit rows.
-    [PostgresFact]
+    [PostgresFact] [Trait("MutationInvariant", "PostgresAccessRevision")]
     [Trait("MutationInvariant", "PostgresBinding")]
     [Trait("MutationInvariant", "PostgresInitialScope")]
     [Trait("MutationInvariant", "PostgresBindingSlots")]
@@ -130,7 +130,22 @@ public sealed class PostgresFirstBindingTests
             Assert.Equal(3L, await cmd.ExecuteScalarAsync());
             cmd.CommandText = "SELECT encoded FROM sa_host.account WHERE l=@l";
             Assert.Equal(hash, await cmd.ExecuteScalarAsync());
+            var access = context.Reference;
+            var observed = await PostgresFirstAccess.ReadAsync(tx, domain, 1, candidate.Id, access, default);
+            Assert.Equal((intent, challenge.Nonce, 17L), observed);
+            Assert.Null(await PostgresFirstAccess.ReadAsync(tx, domain, 1, candidate.Id, "legacy", default));
+            Assert.Null(await PostgresFirstAccess.ReadAsync(tx, domain, 1, Guid.NewGuid(), access, default));
+            Assert.Null(await PostgresFirstAccess.ReadAsync(tx, domain, 2, candidate.Id, access, default));
             await tx.SaveAsync("bound");
+            foreach (var alter in new[] { "UPDATE sa_host.account SET h=h+1", "UPDATE sa_host.account SET life=gen_random_uuid()",
+                "UPDATE sa_candidate.subject SET v=1", "DELETE FROM sa_candidate.audit WHERE slot=1",
+                "UPDATE sa_candidate.access_context SET expires=now()-interval '1 minute'" })
+            {
+                cmd.CommandText = alter;
+                await cmd.ExecuteNonQueryAsync();
+                Assert.Null(await PostgresFirstAccess.ReadAsync(tx, domain, 1, candidate.Id, access, default));
+                await tx.RollbackAsync("bound");
+            }
             var duplicate = await Assert.ThrowsAsync<PostgresException>(() =>
                 PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, default));
             Assert.Equal("23505", duplicate.SqlState);
@@ -142,5 +157,8 @@ public sealed class PostgresFirstBindingTests
             }
         }
         await tx.RollbackAsync();
+        await using var wrong = await database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+        Assert.Null(await PostgresFirstAccess.ReadAsync(wrong, domain, 1, Guid.NewGuid(), new string('A', 43), default));
+        await wrong.RollbackAsync();
     }
 }
