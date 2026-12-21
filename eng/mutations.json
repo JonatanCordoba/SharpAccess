@@ -970,6 +970,118 @@
       "newText": "Epoch >= 0 && Security >= 0",
       "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
       "invariant": "AdmissionHostFloor"
+    },
+    {
+      "id": "interrupted-fence",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionRecovery.cs",
+      "oldText": "CurrentPrimary && WriterExcluded && HistoryIntact",
+      "newText": "CurrentPrimary && HistoryIntact",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "RecoveryFence"
+    },
+    {
+      "id": "interrupted-epoch",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionRecovery.cs",
+      "oldText": "if (!reconciled || !Covers(installation, expectedEpoch))",
+      "newText": "if (!Covers(installation, expectedEpoch))",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "RecoveryEpoch"
+    },
+    {
+      "id": "interrupted-reference",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionRecovery.cs",
+      "oldText": "Operation != Binding && ValidEvents(Required)",
+      "newText": "ValidEvents(Required)",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "RecoveryReference"
+    },
+    {
+      "id": "interrupted-slots",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionRecovery.cs",
+      "oldText": "AdmissionEvents.Issued or AdmissionEvents.Rotated or AdmissionEvents.Linked",
+      "newText": "AdmissionEvents.Issued or AdmissionEvents.Rotated or AdmissionEvents.Linked or AdmissionEvents.Bound",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "RecoverySlots"
+    },
+    {
+      "id": "interrupted-intent",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionRecovery.cs",
+      "oldText": "applied.Intent != this",
+      "newText": "applied.Intent.Operation != Operation",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "RecoveryIntent"
+    },
+    {
+      "id": "interrupted-absent",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionRecovery.cs",
+      "oldText": "return abortProven ? AdmissionResolution.Aborted : AdmissionResolution.Hold;",
+      "newText": "return AdmissionResolution.Aborted;",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "RecoveryAbsent"
+    },
+    {
+      "id": "interrupted-audit",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionRecovery.cs",
+      "oldText": "Observed != expected || EventCount != System.Numerics.BitOperations.PopCount((uint)expected)",
+      "newText": "Observed != expected",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "RecoveryAudit"
+    },
+    {
+      "id": "interrupted-compensation",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionRecovery.cs",
+      "oldText": "version > SecurityAtCommit",
+      "newText": "version >= SecurityAtCommit",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "RecoveryCompensation"
     }
   ]
 }

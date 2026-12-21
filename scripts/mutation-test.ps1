@@ -403,6 +403,14 @@ function Read-TrxSummary([string]$Path, [int]$ExitCode) {
 
 # Bind each invariant to its reviewed xUnit assertion site. Test movement requires re-review.
 $script:assertionSites = @{
+    RecoveryFence = 'AdmissionRecoveryTests.HoldOnUnfencedSource Equal 21'
+    RecoveryEpoch = 'AdmissionRecoveryTests.RequireReconciledHistory Throws 36'
+    RecoveryReference = 'AdmissionRecoveryTests.RejectMalformedIntent False 47'
+    RecoverySlots = 'AdmissionRecoveryTests.DenyUndeclaredEventCombinations False 60'
+    RecoveryIntent = 'AdmissionRecoveryTests.RequireExactBinding Equal 81'
+    RecoveryAbsent = 'AdmissionRecoveryTests.NeverRetryOnAbsence Equal 91'
+    RecoveryAudit = 'AdmissionRecoveryTests.CheckExactAudit Equal 100'
+    RecoveryCompensation = 'AdmissionRecoveryTests.RequireAuditedInvalidation Equal 115'
     AdmissionDomain = 'AdmissionTests.RequireDomain False 29'
     AdmissionRevisions = 'AdmissionTests.RejectNegativeCounters False 45'
     AdmissionScope = 'AdmissionTests.RequireExactScope False 61'
