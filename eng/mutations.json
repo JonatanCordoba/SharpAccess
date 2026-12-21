@@ -676,6 +676,300 @@
       "newText": "if (expectedId == Guid.Empty)",
       "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
       "invariant": "SubjectTarget"
+    },
+    {
+      "id": "admission-domain",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "Domain.Installation != Guid.Empty && Subject != Guid.Empty",
+      "newText": "Subject != Guid.Empty",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionDomain"
+    },
+    {
+      "id": "admission-revisions",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "Membership >= 0 && Grants >= 0 && Catalog >= 0",
+      "newText": "Membership >= 0 && Catalog >= 0",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionRevisions"
+    },
+    {
+      "id": "admission-scope",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "new Guid(encoded.AsSpan(18, 16), bigEndian: true) == Scope?.Tenant",
+      "newText": "Scope.HasValue",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionScope"
+    },
+    {
+      "id": "admission-current",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "IsValid() && this == current && subject is not null",
+      "newText": "IsValid() && subject is not null",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionCurrent"
+    },
+    {
+      "id": "admission-overflow",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "return checked(previous + 1);",
+      "newText": "return unchecked(previous + 1);",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionOverflow"
+    },
+    {
+      "id": "admission-purpose",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "AdmissionPurpose.SelfLink => Actor == State.Subject",
+      "newText": "AdmissionPurpose.SelfLink => Actor != Guid.Empty",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionPurpose"
+    },
+    {
+      "id": "admission-fresh",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "age < TimeSpan.FromSeconds(60) - reserve",
+      "newText": "age < TimeSpan.FromSeconds(60)",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionFresh"
+    },
+    {
+      "id": "admission-terminal",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "Revision > current.Host",
+      "newText": "Revision >= current.Host",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionTerminal"
+    },
+    {
+      "id": "admission-encoding",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AccessContext.cs",
+      "oldText": "&& \"AEIMQUYcgkosw048\".Contains(value[^1]);",
+      "newText": ";",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionEncoding"
+    },
+    {
+      "id": "admission-handle",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AccessContext.cs",
+      "oldText": "RandomNumberGenerator.GetBytes(32)",
+      "newText": "new byte[32]",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionHandle"
+    },
+    {
+      "id": "admission-expiry",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AccessContext.cs",
+      "oldText": "now < expires && value == reference",
+      "newText": "now <= expires && value == reference",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionExpiry"
+    },
+    {
+      "id": "admission-argon",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "return result is PasswordVerificationStatus.Success or PasswordVerificationStatus.SuccessNeedsRehash",
+      "newText": "return result is PasswordVerificationStatus.Success or PasswordVerificationStatus.Failed",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionArgon"
+    },
+    {
+      "id": "admission-mapped",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "return await observation.VerifyAsync(hasher, password, token).ConfigureAwait(false);",
+      "newText": "return new HostIdentitySnapshot(challenge.State.Key, challenge.State.Host, true, true, true, false);",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionMapped"
+    },
+    {
+      "id": "admission-routing",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "challenge.State.Domain == domain",
+      "newText": "challenge.State.Domain.Realm == domain.Realm",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionRouting"
+    },
+    {
+      "id": "admission-throttle",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "&& await authority.allow(challenge, token).AsTask().WaitAsync(token).ConfigureAwait(false)",
+      "newText": "&& !await authority.allow(challenge, token).AsTask().WaitAsync(token).ConfigureAwait(false)",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionThrottle"
+    },
+    {
+      "id": "admission-verified",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "return confirmed && !token.IsCancellationRequested",
+      "newText": "return (confirmed || !token.IsCancellationRequested) && !token.IsCancellationRequested",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionVerified"
+    },
+    {
+      "id": "admission-challengebinding",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "Challenge == expected && expected.State.MatchesCurrent",
+      "newText": "Challenge.Nonce == expected.Nonce && expected.State.MatchesCurrent",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionChallengeBinding"
+    },
+    {
+      "id": "admission-cancel",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "cancellationToken.ThrowIfCancellationRequested();\n            var remaining",
+      "newText": "var remaining",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionCancel"
+    },
+    {
+      "id": "admission-dependencies",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "verify = verifier ?? throw new ArgumentNullException(nameof(verifier));",
+      "newText": "verify = verifier!;",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionDependencies"
+    },
+    {
+      "id": "admission-names",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "&& !string.IsNullOrWhiteSpace(name);",
+      "newText": ";",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionNames"
+    },
+    {
+      "id": "admission-hostfloor",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionState.cs",
+      "oldText": "Epoch >= 0 && Host >= 0 && Security >= 0",
+      "newText": "Epoch >= 0 && Security >= 0",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "AdmissionHostFloor"
     }
   ]
 }
