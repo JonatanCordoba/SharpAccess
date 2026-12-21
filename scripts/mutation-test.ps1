@@ -403,6 +403,17 @@ function Read-TrxSummary([string]$Path, [int]$ExitCode) {
 
 # Bind each invariant to its reviewed xUnit assertion site. Test movement requires re-review.
 $script:assertionSites = @{
+    RecoverGeneration = 'PostgresBindingRecoveryTests.InvalidateOnce False 43'
+    RecoverIdentity = 'PostgresBindingRecoveryTests.InvalidateOnce Equal 64'
+    RecoverCompensate = 'PostgresBindingRecoveryTests.InvalidateOnce Equal 80'
+    JournalReserve = 'PostgresBindingJournalTests.RequireIndependentGeneration Throws 66'
+    JournalClaim = 'PostgresBindingJournalTests.RequireIndependentGeneration Null 78'
+    JournalComplete = 'PostgresBindingJournalTests.RequireIndependentGeneration Throws 86'
+    JournalDiscovery = 'PostgresBindingJournalTests.RequireIndependentGeneration Empty 92'
+    PostgresInitialScope = 'PostgresFirstBindingTests.RequireAtomicFirstUse Null 100'
+    PostgresBinding = 'PostgresFirstBindingTests.RequireAtomicFirstUse Null 91'
+    PostgresBindingSlots = 'PostgresFirstBindingTests.RequireAtomicFirstUse Equal 130'
+    PostgresBindingEpoch = 'PostgresFirstBindingTests.RequireAtomicFirstUse Null 105'
     PostgresPermit = 'PostgresAdmissionSchemaTests.RequireIntactInstallation Throws 87'
     PostgresShape = 'PostgresAdmissionSchemaTests.RequireIntactInstallation Throws 75'
     PostgresDigest = 'PostgresAdmissionSchemaTests.RequireIntactInstallation Equal 65'

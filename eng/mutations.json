@@ -1147,6 +1147,149 @@
       "newText": "recorded is DBNull",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "PostgresInstall"
+    },
+    {
+      "id": "postgres-first-binding",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": " && intent.Operation == challenge.Correlation",
+      "newText": " && intent.Operation != Guid.Empty",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresBinding"
+    },
+    {
+      "id": "postgres-first-bindingslots",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "(VALUES(1),(2))",
+      "newText": "(VALUES(16),(2))",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresBindingSlots"
+    },
+    {
+      "id": "postgres-first-bindingepoch",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "WHERE e=@epoch",
+      "newText": "WHERE e>=@epoch",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresBindingEpoch"
+    },
+    {
+      "id": "postgres-initial-grants",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "state.Grants == 0",
+      "newText": "state.Grants >= 0",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresInitialScope"
+    },
+    {
+      "id": "postgres-journal-reserve",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND enabled AND NOT pg_catalog.pg_is_in_recovery()",
+      "newText": "AND NOT pg_catalog.pg_is_in_recovery()",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalReserve"
+    },
+    {
+      "id": "postgres-journal-claim",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "USING(installation,epoch)",
+      "newText": "USING(installation)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalClaim"
+    },
+    {
+      "id": "postgres-journal-complete",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND binding=@binding AND outcome=0",
+      "newText": "AND @binding IS NOT NULL AND outcome=0",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalComplete"
+    },
+    {
+      "id": "postgres-journal-discovery",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "WHERE installation=$1 AND outcome=0 ORDER BY",
+      "newText": "WHERE installation=$1 ORDER BY",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalDiscovery"
+    },
+    {
+      "id": "postgres-recover-generation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingRecovery.cs",
+      "oldText": "current_epoch(@i)=@epoch",
+      "newText": "current_epoch(@i)>=@epoch",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "RecoverGeneration"
+    },
+    {
+      "id": "postgres-recover-identity",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingRecovery.cs",
+      "oldText": "r.nonce=@n",
+      "newText": "@n::uuid IS NOT NULL",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "RecoverIdentity"
+    },
+    {
+      "id": "postgres-recover-compensate",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingRecovery.cs",
+      "oldText": "SET v=v+1",
+      "newText": "SET v=v+2",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "RecoverCompensate"
     }
   ]
 }

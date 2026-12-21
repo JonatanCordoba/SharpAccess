@@ -1,0 +1,146 @@
+using System.Buffers.Text;
+using System.Data;
+using System.Security.Cryptography;
+using Microsoft.Extensions.Options;
+using Npgsql;
+using SharpAccess.Configuration;
+using SharpAccess.Identity;
+using SharpAccess.Postgres.Admission;
+using SharpAccess.Security;
+using Xunit;
+
+namespace SharpAccess.ProviderContractTests;
+
+// Real PostgreSQL effect tests with a rollback-only fixture. Separate restart tests cover durability.
+[Trait("Provider", "Postgres")]
+public sealed class PostgresFirstBindingTests
+{
+    // Both credential modes must bind the exact lifetime once, with a receipt and both audit rows.
+    [PostgresFact]
+    [Trait("MutationInvariant", "PostgresBinding")]
+    [Trait("MutationInvariant", "PostgresInitialScope")]
+    [Trait("MutationInvariant", "PostgresBindingSlots")]
+    [Trait("MutationInvariant", "PostgresBindingEpoch")]
+    public async Task RequireAtomicFirstUse()
+    {
+        var domain = new AdmissionDomain(Guid.NewGuid(), Guid.NewGuid(), "synthetic", "consumer");
+        var options = new AuthOptions();
+        options.Passwords.Peppers[options.Passwords.CurrentPepperVersion] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var hasher = new Argon2idPasswordHasher(Options.Create(options));
+        var dummy = new DummyPasswordHashProvider(hasher);
+        await dummy.InitializeAsync();
+        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var hash = await hasher.HashAsync(secret);
+        await using var database = new NpgsqlConnection(PostgresProviderContractTestSupport.RequireConnectionString());
+        await database.OpenAsync();
+        await using var tx = await database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+        await using var cmd = database.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            CREATE SCHEMA sa_host;
+            CREATE SCHEMA sa_candidate;
+            CREATE SCHEMA sa_deployment;
+            CREATE TABLE sa_deployment.epoch(i uuid PRIMARY KEY, e bigint);
+            INSERT INTO sa_deployment.epoch VALUES(@i,1);
+            CREATE FUNCTION sa_deployment.current_epoch(uuid) RETURNS bigint LANGUAGE sql VOLATILE AS $epoch$
+                SELECT e FROM sa_deployment.epoch WHERE i=$1 FOR SHARE
+            $epoch$;
+            CREATE TABLE sa_host.account(i uuid,l bytea PRIMARY KEY,life uuid,h bigint,encoded text);
+            CREATE FUNCTION sa_host.current_state(uuid,bytea)
+            RETURNS TABLE(lifetime uuid, revision bigint, eligible boolean, terminal boolean)
+            LANGUAGE sql VOLATILE AS $host$
+                SELECT life,h,true,false FROM sa_host.account WHERE i=$1 AND l=$2 FOR SHARE
+            $host$;
+            """ + PostgresAdmissionSchema.Migration;
+        cmd.Parameters.AddWithValue("i", domain.Installation);
+        await cmd.ExecuteNonQueryAsync();
+        var count = 0;
+        foreach (bool mapped in new[] { true, false })
+        {
+            var life = Guid.NewGuid();
+            Guid? tenant = mapped ? null : Guid.NewGuid();
+            var key = HostIdentityKey.Create(domain.Realm, tenant, ++count, life);
+            var candidate = new SecuritySubject(key);
+            var state = new AdmissionState(domain, key, candidate.Id, 1, 17, 0, 0, 0,
+                tenant is Guid owner ? new TenantRevisions(owner, 0, 0, 0) : null);
+            cmd.Parameters.Clear();
+            cmd.Parameters.AddWithValue("i", domain.Installation);
+            cmd.Parameters.AddWithValue("l", key.Encode()[..^17]);
+            cmd.Parameters.AddWithValue("life", life);
+            cmd.Parameters.AddWithValue("hash", hash);
+            cmd.CommandText = "INSERT INTO sa_host.account VALUES(@i,@l,@life,17,@hash)";
+            await cmd.ExecuteNonQueryAsync();
+            cmd.CommandText = "SELECT encoded FROM sa_host.account WHERE i=@i AND l=@l AND life=@life AND h=17";
+            var encoded = Assert.IsType<string>(await cmd.ExecuteScalarAsync());
+            var snapshot = new HostIdentitySnapshot(key, 17, true, true, true, false);
+            var observation = new HostPasswordObservation(snapshot, encoded);
+            var authority = mapped
+                ? CredentialAuthority.Mapped(domain, hasher, dummy,
+                    (_, _) => ValueTask.FromResult<HostPasswordObservation?>(observation),
+                    (_, _) => ValueTask.FromResult(true), TimeProvider.System)
+                : new CredentialAuthority(domain, (_, password, token) => observation.VerifyAsync(hasher, password, token),
+                    (_, _) => ValueTask.FromResult(true), TimeProvider.System);
+            var challenge = new AdmissionChallenge(state, AdmissionPurpose.FirstBinding, Guid.Empty,
+                Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow);
+            var intent = new AdmissionIntent(domain.Installation, 1, challenge.Correlation, Guid.NewGuid(),
+                AdmissionEvents.Bound | AdmissionEvents.Issued);
+            Assert.Null(await CredentialAuthority.Proof.AuthenticateAsync(authority, challenge, "wrong", default));
+            var proof = await CredentialAuthority.Proof.AuthenticateAsync(authority, challenge, secret, default);
+            Assert.NotNull(proof);
+            var other = intent with { Operation = Guid.NewGuid() };
+            Assert.Null(await PostgresFirstBinding.WriteAsync(tx, other, proof, candidate, default));
+            var local = new TenantRevisions(tenant ?? Guid.NewGuid(), 0, 0, 0);
+            foreach (var invalid in new[] { state with { Grants = 1 }, state with { Catalog = 1 }, state with { Security = 1 },
+                state with { Scope = local with { Grants = 1 } }, state with { Scope = local with { Membership = 1 } },
+                state with { Scope = local with { Catalog = 1 } } })
+            {
+                var untrusted = await CredentialAuthority.Proof.AuthenticateAsync(authority,
+                    challenge with { State = invalid }, secret, default);
+                Assert.NotNull(untrusted);
+                Assert.Null(await PostgresFirstBinding.WriteAsync(tx, intent, untrusted, candidate, default));
+            }
+            await tx.SaveAsync("original");
+            cmd.CommandText = "UPDATE sa_deployment.epoch SET e=2";
+            await cmd.ExecuteNonQueryAsync();
+            Assert.Null(await PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, default));
+            await tx.RollbackAsync("original");
+
+            cmd.CommandText = "ALTER TABLE sa_candidate.audit ADD CONSTRAINT fail_issue CHECK (slot<>2) NOT VALID";
+            await cmd.ExecuteNonQueryAsync();
+            var failed = await Assert.ThrowsAsync<PostgresException>(() =>
+                PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, default));
+            Assert.Equal("23514", failed.SqlState);
+            await tx.RollbackAsync("original");
+            cmd.CommandText = "SELECT count(*) FROM sa_candidate.subject";
+            Assert.Equal(count - 1L, await cmd.ExecuteScalarAsync());
+            var context = await PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, default);
+            Assert.NotNull(context);
+            cmd.Parameters.AddWithValue("s", candidate.Id);
+            cmd.Parameters.AddWithValue("op", challenge.Correlation);
+            cmd.Parameters.AddWithValue("n", challenge.Nonce);
+            cmd.Parameters.AddWithValue("k", key.Encode());
+            cmd.Parameters.AddWithValue("handle", SHA256.HashData(Base64Url.DecodeFromChars(context.Reference)));
+            cmd.CommandText = """
+                SELECT sum(a.slot) FROM sa_candidate.audit a JOIN sa_candidate.receipt r USING(operation)
+                JOIN sa_candidate.subject b USING(s) JOIN sa_candidate.current_slot c USING(k)
+                JOIN sa_candidate.access_context x USING(operation)
+                WHERE b.k=@k AND c.locator=@l AND b.s=@s AND r.operation=@op AND r.nonce=@n
+                  AND r.h=17 AND r.v=0 AND b.v=0 AND r.epoch=1 AND x.handle=@handle
+                """;
+            Assert.Equal(3L, await cmd.ExecuteScalarAsync());
+            cmd.CommandText = "SELECT encoded FROM sa_host.account WHERE l=@l";
+            Assert.Equal(hash, await cmd.ExecuteScalarAsync());
+            await tx.SaveAsync("bound");
+            var duplicate = await Assert.ThrowsAsync<PostgresException>(() =>
+                PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, default));
+            Assert.Equal("23505", duplicate.SqlState);
+            await tx.RollbackAsync("bound");
+            foreach (var mismatch in new[] { intent with { Binding = challenge.Nonce }, intent with { Binding = Guid.Empty },
+                intent with { Epoch = 2 }, intent with { Installation = Guid.NewGuid() }, intent with { Required = AdmissionEvents.Issued } })
+            {
+                Assert.Null(await PostgresFirstBinding.WriteAsync(tx, mismatch, proof, candidate, default));
+            }
+        }
+        await tx.RollbackAsync();
+    }
+}
