@@ -22,4 +22,10 @@ internal static class FirstBinding
             && state.Scope.HasValue == (state.Key.Encode()[17] == 1)
             && state.Scope == (state.Scope is { } local ? new TenantRevisions(local.Tenant, 0, 0, 0) : null);
     }
+
+    // Accept only an original issue or its single compensation. This precheck grants no authority
+    // without the independently authenticated claim and the exact native row and slot comparison.
+    internal static bool CanVerify(AdmissionIntent intent, AdmissionChallenge challenge,
+        ReadOnlySpan<byte> digest, long version) =>
+        challenge.IsBound() && Matches(intent, challenge) && digest.Length == 32 && version is 0 or 1;
 }

@@ -58,13 +58,13 @@ internal static class SqliteFirstBinding
     }
 
     // Compare the complete first-use receipt while holding the provider reservation. Only an exact
-    // positive observation may be submitted to the independent witness. Never infer abort from absence.
+    // initial observation (V=0) may attest issuance. V=1 checks its single audited compensation
+    // during restart only. Absence never proves an abort. Operation and slot keys bound all counts.
     internal static bool Verify(SqliteTransaction tx, AdmissionIntent intent,
-        AdmissionChallenge challenge, byte[] handleDigest, CancellationToken token)
+        AdmissionChallenge challenge, byte[] handleDigest, CancellationToken token, long expectedVersion = 0)
     {
         token.ThrowIfCancellationRequested();
-        if (!challenge.IsBound() || !FirstBinding.Matches(intent, challenge)
-            || handleDigest.Length != 32)
+        if (!FirstBinding.CanVerify(intent, challenge, handleDigest, expectedVersion))
         {
             return false;
         }
@@ -79,12 +79,13 @@ internal static class SqliteFirstBinding
             JOIN main.sa_current p ON p.k=b.k
             JOIN main.sa_access x ON x.op=r.op
             WHERE r.op=@op AND r.binding=@binding AND r.nonce=@nonce AND r.s=@s
-              AND r.epoch=@epoch AND r.h=@h AND r.v=0 AND r.required=3 AND r.invalidated IS NULL
-              AND b.k=@k AND b.v=0 AND b.retired IS NULL AND p.locator=@locator
+              AND r.epoch=@epoch AND r.h=@h AND r.v=0 AND r.required=3 AND coalesce(r.invalidated,0)=@v
+              AND b.k=@k AND b.v=@v AND b.retired IS NULL AND p.locator=@locator
               AND x.handle=@handle AND x.expires=@expires
               AND EXISTS (SELECT 1 FROM main.deployment WHERE i=@i AND epoch=@epoch
                           AND realm=@realm AND enabled=1 AND spent=1)
-              AND (SELECT count(*) FROM main.sa_audit WHERE op=r.op)=2
+              AND (SELECT count(*) FROM main.sa_audit WHERE op=r.op)=2+@v
+              AND (SELECT count(*) FROM main.sa_audit WHERE op=r.op AND slot=16)=@v
               AND EXISTS (SELECT 1 FROM main.sa_audit WHERE op=r.op AND slot=1)
               AND EXISTS (SELECT 1 FROM main.sa_audit WHERE op=r.op AND slot=2)
             LIMIT 2
@@ -99,6 +100,7 @@ internal static class SqliteFirstBinding
         cmd.Parameters.AddWithValue("@h", challenge.State.Host);
         cmd.Parameters.AddWithValue("@k", key);
         cmd.Parameters.AddWithValue("@locator", key[..^17]);
+        cmd.Parameters.AddWithValue("@v", expectedVersion);
         cmd.Parameters.AddWithValue("@handle", handleDigest);
         cmd.Parameters.AddWithValue("@expires", challenge.Issued.AddSeconds(60).ToUnixTimeMilliseconds());
         using var row = cmd.ExecuteReader();

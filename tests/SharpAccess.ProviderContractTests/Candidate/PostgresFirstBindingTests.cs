@@ -22,7 +22,7 @@ public sealed class PostgresFirstBindingTests
     [Trait("MutationInvariant", "PostgresBindingSlots")]
     [Trait("MutationInvariant", "PostgresBindingEpoch")]
     [Trait("MutationInvariant", "PostgresEffectExpiry")]
-    [Trait("MutationInvariant", "PostgresPrepared")]
+    [Trait("MutationInvariant", "PostgresPrepared")] [Trait("MutationInvariant", "PostgresRevocation")]
     public async Task RequireAtomicFirstUse()
     {
         var domain = new AdmissionDomain(Guid.NewGuid(), Guid.NewGuid(), "synthetic", "consumer");
@@ -180,6 +180,19 @@ public sealed class PostgresFirstBindingTests
                 """;
             await cmd.ExecuteNonQueryAsync();
             Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, digest, default));
+            await tx.RollbackAsync("integrity");
+            cmd.CommandText = """
+                UPDATE sa_candidate.subject SET v=1 WHERE s=@s;
+                UPDATE sa_candidate.receipt SET invalidated=1 WHERE operation=@op;
+                INSERT INTO sa_candidate.audit(operation,slot) VALUES(@op,16);
+                """;
+            await cmd.ExecuteNonQueryAsync();
+            Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, digest, default));
+            Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, digest, default, 2));
+            Assert.True(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, digest, default, 1));
+            cmd.CommandText = "UPDATE sa_candidate.receipt SET invalidated=2 WHERE operation=@op";
+            await cmd.ExecuteNonQueryAsync();
+            Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, digest, default, 1));
             await tx.RollbackAsync("integrity");
             var duplicate = await Assert.ThrowsAsync<PostgresException>(() =>
                 PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, prepared, default));

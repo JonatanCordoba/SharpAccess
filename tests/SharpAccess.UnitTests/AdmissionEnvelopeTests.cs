@@ -171,4 +171,22 @@ public sealed class AdmissionEnvelopeTests
         var changed = Challenge with { Correlation = Subject };
         Assert.False(new AdmissionEnvelope(Intent with { Operation = Subject }, changed, Request, Effect, End).Verifies(key, tag));
     }
+
+    // Initial readback distinguishes the only two meaningful versions and requires a complete digest.
+    [Fact]
+    [Trait("MutationInvariant", "FirstReadback")]
+    public void RestrictReceiptReadback()
+    {
+        var initial = State with { Security = 0, Grants = 0, Catalog = 0, Scope = null };
+        var bind = Intent with { Required = AdmissionEvents.Issued | AdmissionEvents.Bound };
+        var first = Challenge with { Purpose = AdmissionPurpose.FirstBinding, State = initial, Actor = Guid.Empty };
+        Assert.True(FirstBinding.CanVerify(bind, first, Effect, 0));
+        Assert.True(FirstBinding.CanVerify(bind, first, Effect, 1));
+        Assert.False(FirstBinding.CanVerify(bind, first, Effect, 2));
+        Assert.False(FirstBinding.CanVerify(bind, first, Effect, -1));
+        Assert.False(FirstBinding.CanVerify(bind, first, Effect.AsSpan(0, 31), 1));
+        Assert.False(FirstBinding.CanVerify(bind, first, new byte[33], 1));
+        Assert.False(FirstBinding.CanVerify(bind, first with { Actor = Subject }, Effect, 1));
+        Assert.False(FirstBinding.CanVerify(Intent, first, Effect, 1));
+    }
 }

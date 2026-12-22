@@ -204,4 +204,41 @@ internal static class PostgresBindingJournal
         Bind(cmd, intent, expected, witnessKey, BindingOutcome.Acknowledged);
         return await cmd.ExecuteScalarAsync(token).ConfigureAwait(false) is true;
     }
+
+    // Restart from an untrusted indexed projection, without retaining K or the handle in discovery.
+    // Only a fresh authenticated claim against the full observed key and context digest gives this
+    // tuple meaning. Absence, corruption and a losing claim never release work for another dispatch.
+    internal static async Task<(AdmissionIntent Intent, AdmissionChallenge Challenge)?> ReclaimAsync(
+        NpgsqlTransaction tx, AdmissionDomain domain, Guid operation, HostIdentityKey key,
+        ReadOnlyMemory<byte> handleDigest, ReadOnlyMemory<byte> witnessKey, CancellationToken token)
+    {
+        const string sql = """
+            SELECT binding,epoch,s,h,nonce,issued,required FROM sa_witness.work
+            WHERE operation=$1 AND installation=$2 AND outcome=0
+            """;
+        await using var cmd = new NpgsqlCommand(sql, tx.Connection, tx) { CommandTimeout = 5 };
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = operation });
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = domain.Installation });
+        AdmissionIntent intent;
+        AdmissionChallenge challenge;
+        await using (var row = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false))
+        {
+            if (!await row.ReadAsync(token).ConfigureAwait(false) || !key.HasIncarnation)
+            {
+                return null;
+            }
+
+            var encoded = key.Encode();
+            TenantRevisions? scope = encoded[17] == 1
+                ? new TenantRevisions(new Guid(encoded.AsSpan(18, 16), true), 0, 0, 0) : null;
+            var state = new AdmissionState(domain, key, row.GetGuid(2), row.GetInt64(1), row.GetInt64(3), 0, 0, 0, scope);
+            intent = new AdmissionIntent(domain.Installation, state.Epoch, operation,
+                row.GetGuid(0), (AdmissionEvents)row.GetInt32(6));
+            challenge = new AdmissionChallenge(state, AdmissionPurpose.FirstBinding, Guid.Empty,
+                row.GetGuid(4), operation, new DateTimeOffset(row.GetInt64(5), TimeSpan.Zero));
+        }
+
+        var claim = await ClaimAsync(tx, intent, (challenge, handleDigest), witnessKey, token).ConfigureAwait(false);
+        return claim.HasValue ? (intent, challenge) : null;
+    }
 }

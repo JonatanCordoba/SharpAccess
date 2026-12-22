@@ -16,7 +16,7 @@ public sealed class PostgresBindingJournalTests
     [Trait("MutationInvariant", "JournalEffect")]
     [Trait("MutationInvariant", "JournalStatus")]
     [Trait("MutationInvariant", "JournalEpoch")]
-    [PostgresFact] [Trait("MutationInvariant", "AccessAcknowledgement")]
+    [PostgresFact] [Trait("MutationInvariant", "JournalRestart")] [Trait("MutationInvariant", "AccessAcknowledgement")]
     [Trait("MutationInvariant", "JournalReserve")]
     [Trait("MutationInvariant", "JournalClaim")]
     [Trait("MutationInvariant", "JournalComplete")]
@@ -165,6 +165,18 @@ public sealed class PostgresBindingJournalTests
         {
             Assert.False(await PostgresBindingJournal.AcknowledgedAsync(tx, invalid, expected, witness, default));
         }
+        await tx.RollbackAsync("damaged");
+        var other = HostIdentityKey.Create(domain.Realm, null, 24, Guid.NewGuid());
+        Assert.Null(await PostgresBindingJournal.ReclaimAsync(tx, domain, intent.Operation, other, digest, witness, default));
+        Assert.Null(await PostgresBindingJournal.ReclaimAsync(tx, domain, intent.Operation, key, swapped.Item2, witness, default));
+        Assert.Null(await PostgresBindingJournal.ReclaimAsync(tx, domain, intent.Operation, key, digest,
+            RandomNumberGenerator.GetBytes(32), default));
+        Assert.Null(await PostgresBindingJournal.ReclaimAsync(tx, domain, Guid.NewGuid(), key, digest, witness, default));
+        var missing = HostIdentityKey.Create(domain.Realm, null, 24, null, permanentNonReuse: true);
+        Assert.Null(await PostgresBindingJournal.ReclaimAsync(tx, domain, intent.Operation, missing, digest, witness, default));
+        Assert.Equal((intent, challenge), await PostgresBindingJournal.ReclaimAsync(
+            tx, domain, intent.Operation, key, digest, witness, default));
+        Assert.Null(await PostgresBindingJournal.ReclaimAsync(tx, domain, intent.Operation, key, digest, witness, default));
         await tx.RollbackAsync();
     }
 }

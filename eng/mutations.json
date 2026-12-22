@@ -1798,6 +1798,60 @@
       "newText": "guard.ExecuteScalarAsync(token).ConfigureAwait(false) is null",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "PostgresReceiptLock"
+    },
+    {
+      "id": "journal-restart",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "return claim.HasValue ? (intent, challenge) : null;",
+      "newText": "return (intent, challenge);",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalRestart"
+    },
+    {
+      "id": "pg-revocation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "coalesce(r.invalidated,0)=@v",
+      "newText": "coalesce(r.invalidated,0)>=@v",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresRevocation"
+    },
+    {
+      "id": "sl-revocation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "coalesce(r.invalidated,0)=@v",
+      "newText": "coalesce(r.invalidated,0)>=@v",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteRevocation"
+    },
+    {
+      "id": "receipt-readback",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/FirstBinding.cs",
+      "oldText": "version is 0 or 1",
+      "newText": "version is 0 or 1 or 2",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "FirstReadback"
     }
   ]
 }

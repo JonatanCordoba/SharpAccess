@@ -21,7 +21,7 @@ public sealed class SqliteFirstBindingTests
     [Trait("MutationInvariant", "SqliteClaim")]
     [Trait("MutationInvariant", "SqliteCompensation")]
     [Trait("MutationInvariant", "SqliteEffectExpiry")]
-    [Trait("MutationInvariant", "SqlitePrepared")]
+    [Trait("MutationInvariant", "SqlitePrepared")] [Trait("MutationInvariant", "SqliteRevocation")]
     public async Task RequireAtomicBinding()
     {
         var options = new AuthOptions();
@@ -195,6 +195,12 @@ public sealed class SqliteFirstBindingTests
                     Assert.Equal(19L, check.ExecuteScalar());
                     check.CommandText = "SELECT encoded FROM host_anchor";
                     Assert.Equal(encoded, check.ExecuteScalar());
+                    Assert.False(SqliteFirstBinding.Verify(recovery, intent, challenge, digest, default));
+                    Assert.False(SqliteFirstBinding.Verify(recovery, intent, challenge, digest, default, 2));
+                    Assert.True(SqliteFirstBinding.Verify(recovery, intent, challenge, digest, default, 1));
+                    check.CommandText = "UPDATE sa_receipt SET invalidated=2";
+                    check.ExecuteNonQuery();
+                    Assert.False(SqliteFirstBinding.Verify(recovery, intent, challenge, digest, default, 1));
                     recovery.Commit();
                 }
                 finally
