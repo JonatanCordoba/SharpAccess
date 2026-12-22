@@ -1,5 +1,3 @@
-using System.Buffers.Text;
-using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using SharpAccess.Identity;
 
@@ -11,7 +9,7 @@ internal static class SqliteFirstBinding
 {
     // Check the commissioned generation and the exact current eligible lifetime before dispatch.
     internal static AccessContext? Write(SqliteTransaction tx, AdmissionIntent intent,
-        CredentialAuthority.Proof proof, SecuritySubject subject, CancellationToken token)
+        CredentialAuthority.Proof proof, SecuritySubject subject, AccessContext prepared, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var challenge = proof.Challenge;
@@ -40,13 +38,12 @@ internal static class SqliteFirstBinding
         }
 
         var expires = challenge.Issued.AddSeconds(60);
-        var prepared = new AccessContext(state, expires);
         cmd.Parameters.AddWithValue("@k", key);
         cmd.Parameters.AddWithValue("@s", subject.Id.ToByteArray(true));
         cmd.Parameters.AddWithValue("@op", intent.Operation.ToByteArray(true));
         cmd.Parameters.AddWithValue("@binding", intent.Binding.ToByteArray(true));
         cmd.Parameters.AddWithValue("@n", challenge.Nonce.ToByteArray(true));
-        cmd.Parameters.AddWithValue("@handle", SHA256.HashData(Base64Url.DecodeFromChars(prepared.Reference)));
+        cmd.Parameters.AddWithValue("@handle", prepared.DigestFor(state, expires));
         cmd.Parameters.AddWithValue("@expires", expires.ToUnixTimeMilliseconds());
         cmd.CommandText = """
             INSERT INTO main.sa_subject(k,s) VALUES(@k,@s);
@@ -58,5 +55,55 @@ internal static class SqliteFirstBinding
         var count = cmd.ExecuteNonQuery();
         token.ThrowIfCancellationRequested();
         return count == 6 && proof.Matches(challenge, state, subject) ? prepared : null;
+    }
+
+    // Compare the complete first-use receipt while holding the provider reservation. Only an exact
+    // positive observation may be submitted to the independent witness. Never infer abort from absence.
+    internal static bool Verify(SqliteTransaction tx, AdmissionIntent intent,
+        AdmissionChallenge challenge, byte[] handleDigest, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!challenge.IsBound() || !FirstBinding.Matches(intent, challenge)
+            || handleDigest.Length != 32)
+        {
+            return false;
+        }
+
+        var key = challenge.State.Key.Encode();
+        using var cmd = tx.Connection!.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandTimeout = 1;
+        cmd.CommandText = """
+            SELECT 1 FROM main.sa_receipt r
+            JOIN main.sa_subject b ON b.s=r.s
+            JOIN main.sa_current p ON p.k=b.k
+            JOIN main.sa_access x ON x.op=r.op
+            WHERE r.op=@op AND r.binding=@binding AND r.nonce=@nonce AND r.s=@s
+              AND r.epoch=@epoch AND r.h=@h AND r.v=0 AND r.required=3 AND r.invalidated IS NULL
+              AND b.k=@k AND b.v=0 AND b.retired IS NULL AND p.locator=@locator
+              AND x.handle=@handle AND x.expires=@expires
+              AND EXISTS (SELECT 1 FROM main.deployment WHERE i=@i AND epoch=@epoch
+                          AND realm=@realm AND enabled=1 AND spent=1)
+              AND (SELECT count(*) FROM main.sa_audit WHERE op=r.op)=2
+              AND EXISTS (SELECT 1 FROM main.sa_audit WHERE op=r.op AND slot=1)
+              AND EXISTS (SELECT 1 FROM main.sa_audit WHERE op=r.op AND slot=2)
+            LIMIT 2
+            """;
+        cmd.Parameters.AddWithValue("@realm", challenge.State.Domain.Realm.ToByteArray(true));
+        cmd.Parameters.AddWithValue("@op", intent.Operation.ToByteArray(true));
+        cmd.Parameters.AddWithValue("@binding", intent.Binding.ToByteArray(true));
+        cmd.Parameters.AddWithValue("@nonce", challenge.Nonce.ToByteArray(true));
+        cmd.Parameters.AddWithValue("@s", challenge.State.Subject.ToByteArray(true));
+        cmd.Parameters.AddWithValue("@i", intent.Installation.ToByteArray(true));
+        cmd.Parameters.AddWithValue("@epoch", intent.Epoch);
+        cmd.Parameters.AddWithValue("@h", challenge.State.Host);
+        cmd.Parameters.AddWithValue("@k", key);
+        cmd.Parameters.AddWithValue("@locator", key[..^17]);
+        cmd.Parameters.AddWithValue("@handle", handleDigest);
+        cmd.Parameters.AddWithValue("@expires", challenge.Issued.AddSeconds(60).ToUnixTimeMilliseconds());
+        using var row = cmd.ExecuteReader();
+        var exact = row.Read() && !row.Read();
+        token.ThrowIfCancellationRequested();
+        return exact;
     }
 }

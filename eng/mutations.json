@@ -1718,6 +1718,73 @@
       "newText": "AND g.realm=@realm",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "JournalEpoch"
+    },
+    {
+      "id": "context-digest",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AccessContext.cs",
+      "oldText": "expected != state || until != expires",
+      "newText": "expected != state",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "ContextDigest"
+    },
+    {
+      "id": "pg-effectexpiry",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "x.expires=@expires",
+      "newText": "x.expires>=@expires",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresEffectExpiry"
+    },
+    {
+      "id": "pg-prepared",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "? context : null",
+      "newText": "? new AccessContext(state, expires) : null",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresPrepared"
+    },
+    {
+      "id": "sl-effectexpiry",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "x.expires=@expires",
+      "newText": "x.expires>=@expires",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteEffectExpiry"
+    },
+    {
+      "id": "sl-prepared",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "? prepared : null",
+      "newText": "? new AccessContext(state, expires) : null",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqlitePrepared"
     }
   ]
 }

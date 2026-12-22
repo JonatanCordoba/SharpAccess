@@ -21,6 +21,8 @@ public sealed class PostgresFirstBindingTests
     [Trait("MutationInvariant", "PostgresInitialScope")]
     [Trait("MutationInvariant", "PostgresBindingSlots")]
     [Trait("MutationInvariant", "PostgresBindingEpoch")]
+    [Trait("MutationInvariant", "PostgresEffectExpiry")]
+    [Trait("MutationInvariant", "PostgresPrepared")]
     public async Task RequireAtomicFirstUse()
     {
         var domain = new AdmissionDomain(Guid.NewGuid(), Guid.NewGuid(), "synthetic", "consumer");
@@ -87,8 +89,9 @@ public sealed class PostgresFirstBindingTests
             Assert.Null(await CredentialAuthority.Proof.AuthenticateAsync(authority, challenge, "wrong", default));
             var proof = await CredentialAuthority.Proof.AuthenticateAsync(authority, challenge, secret, default);
             Assert.NotNull(proof);
+            var prepared = new AccessContext(state, challenge.Issued.AddSeconds(60));
             var other = intent with { Operation = Guid.NewGuid() };
-            Assert.Null(await PostgresFirstBinding.WriteAsync(tx, other, proof, candidate, default));
+            Assert.Null(await PostgresFirstBinding.WriteAsync(tx, other, proof, candidate, prepared, default));
             var local = new TenantRevisions(tenant ?? Guid.NewGuid(), 0, 0, 0);
             foreach (var invalid in new[] { state with { Grants = 1 }, state with { Catalog = 1 }, state with { Security = 1 },
                 state with { Scope = local with { Grants = 1 } }, state with { Scope = local with { Membership = 1 } },
@@ -97,24 +100,25 @@ public sealed class PostgresFirstBindingTests
                 var untrusted = await CredentialAuthority.Proof.AuthenticateAsync(authority,
                     challenge with { State = invalid }, secret, default);
                 Assert.NotNull(untrusted);
-                Assert.Null(await PostgresFirstBinding.WriteAsync(tx, intent, untrusted, candidate, default));
+                Assert.Null(await PostgresFirstBinding.WriteAsync(tx, intent, untrusted, candidate, new AccessContext(invalid, challenge.Issued.AddSeconds(60)), default));
             }
             await tx.SaveAsync("original");
             cmd.CommandText = "UPDATE sa_deployment.epoch SET e=2";
             await cmd.ExecuteNonQueryAsync();
-            Assert.Null(await PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, default));
+            Assert.Null(await PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, prepared, default));
             await tx.RollbackAsync("original");
 
             cmd.CommandText = "ALTER TABLE sa_candidate.audit ADD CONSTRAINT fail_issue CHECK (slot<>2) NOT VALID";
             await cmd.ExecuteNonQueryAsync();
             var failed = await Assert.ThrowsAsync<PostgresException>(() =>
-                PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, default));
+                PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, prepared, default));
             Assert.Equal("23514", failed.SqlState);
             await tx.RollbackAsync("original");
             cmd.CommandText = "SELECT count(*) FROM sa_candidate.subject";
             Assert.Equal(count - 1L, await cmd.ExecuteScalarAsync());
-            var context = await PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, default);
+            var context = await PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, prepared, default);
             Assert.NotNull(context);
+            Assert.False(prepared.Reference != context.Reference);
             cmd.Parameters.AddWithValue("s", candidate.Id);
             cmd.Parameters.AddWithValue("op", challenge.Correlation);
             cmd.Parameters.AddWithValue("n", challenge.Nonce);
@@ -146,14 +150,38 @@ public sealed class PostgresFirstBindingTests
                 Assert.Null(await PostgresFirstAccess.ReadAsync(tx, domain, 1, candidate.Id, access, default));
                 await tx.RollbackAsync("bound");
             }
+            var digest = prepared.DigestFor(state, challenge.Issued.AddSeconds(60));
+            Assert.True(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, digest, default));
+            Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, new byte[31], default));
+            Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge with { Nonce = Guid.NewGuid() }, digest, default));
+            Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent with { Binding = Guid.NewGuid() }, challenge, digest, default));
+            Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, RandomNumberGenerator.GetBytes(32), default));
+            await tx.SaveAsync("integrity");
+            foreach (var damage in new[]
+            {
+                "UPDATE sa_candidate.access_context SET expires=expires+interval '1 second'",
+                "UPDATE sa_candidate.access_context SET handle=sha256(operation::text::bytea)",
+                "UPDATE sa_candidate.receipt SET h=h+1",
+                "UPDATE sa_candidate.subject SET v=1",
+                "DELETE FROM sa_candidate.current_slot",
+                "DELETE FROM sa_candidate.audit WHERE slot=1",
+                "INSERT INTO sa_candidate.audit(operation,slot) SELECT operation,16 FROM sa_candidate.receipt",
+                "DELETE FROM sa_candidate.access_context"
+            })
+            {
+                cmd.CommandText = damage;
+                await cmd.ExecuteNonQueryAsync();
+                Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, digest, default));
+                await tx.RollbackAsync("integrity");
+            }
             var duplicate = await Assert.ThrowsAsync<PostgresException>(() =>
-                PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, default));
+                PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, prepared, default));
             Assert.Equal("23505", duplicate.SqlState);
             await tx.RollbackAsync("bound");
             foreach (var mismatch in new[] { intent with { Binding = challenge.Nonce }, intent with { Binding = Guid.Empty },
                 intent with { Epoch = 2 }, intent with { Installation = Guid.NewGuid() }, intent with { Required = AdmissionEvents.Issued } })
             {
-                Assert.Null(await PostgresFirstBinding.WriteAsync(tx, mismatch, proof, candidate, default));
+                Assert.Null(await PostgresFirstBinding.WriteAsync(tx, mismatch, proof, candidate, prepared, default));
             }
         }
         await tx.RollbackAsync();

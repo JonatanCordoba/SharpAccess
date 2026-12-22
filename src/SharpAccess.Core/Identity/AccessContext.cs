@@ -29,6 +29,18 @@ internal sealed class AccessContext
     // A signer may include only the opaque handle in addition to the mandatory scoped subject claims.
     internal string Reference => reference;
 
+    // Commit only the digest of this server-generated reference. A prepared context cannot be
+    // redirected to another authority tuple or stored with a different expiry.
+    internal byte[] DigestFor(AdmissionState expected, DateTimeOffset until)
+    {
+        if (expected != state || until != expires)
+        {
+            throw new InvalidOperationException("Context binding changed.");
+        }
+
+        return SHA256.HashData(Base64Url.DecodeFromChars(reference));
+    }
+
     // Reject padding, alternate encodings and overlong inputs before an indexed lookup.
     internal static bool IsCanonical(string value)
     {

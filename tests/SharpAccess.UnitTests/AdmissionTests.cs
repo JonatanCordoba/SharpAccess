@@ -352,4 +352,18 @@ public sealed class AdmissionTests
         var negative = State with { Host = -1 };
         Assert.False(negative.IsValid());
     }
+
+    // The preparation digest commits to a single reference under its original tuple and lifetime.
+    [Fact]
+    [Trait("MutationInvariant", "ContextDigest")]
+    public void PreventContextRetargeting()
+    {
+        var context = new AccessContext(State, Instant);
+        var bytes = System.Buffers.Text.Base64Url.DecodeFromChars(context.Reference);
+        var digest = System.Security.Cryptography.SHA256.HashData(bytes);
+        Assert.Equal(digest, context.DigestFor(State, Instant));
+        Assert.Throws<InvalidOperationException>(() => context.DigestFor(State, Instant.AddTicks(1)));
+        Assert.Throws<InvalidOperationException>(() => context.DigestFor(State with { Host = 3 }, Instant));
+        Assert.Throws<InvalidOperationException>(() => context.DigestFor(State with { Scope = null }, Instant));
+    }
 }

@@ -20,6 +20,8 @@ public sealed class SqliteFirstBindingTests
     [Trait("MutationInvariant", "SqliteSlots")]
     [Trait("MutationInvariant", "SqliteClaim")]
     [Trait("MutationInvariant", "SqliteCompensation")]
+    [Trait("MutationInvariant", "SqliteEffectExpiry")]
+    [Trait("MutationInvariant", "SqlitePrepared")]
     public async Task RequireAtomicBinding()
     {
         var options = new AuthOptions();
@@ -75,12 +77,13 @@ public sealed class SqliteFirstBindingTests
                     Assert.Null(await CredentialAuthority.Proof.AuthenticateAsync(authority, challenge, "wrong", default));
                     var proof = await CredentialAuthority.Proof.AuthenticateAsync(authority, challenge, password, default);
                     Assert.NotNull(proof);
+                    var prepared = new AccessContext(state, challenge.Issued.AddSeconds(60));
                     using (var tx = SqliteAdmissionFile.Reserve(db, default))
                     {
                         command.Transaction = tx;
                         Assert.Equal(AdmissionResolution.Hold, SqliteBindingRecovery.Reconcile(tx, fence, claim, default));
-                        Assert.Null(SqliteFirstBinding.Write(tx, intent with { Epoch = 2 }, proof, subject, default));
-                        Assert.Null(SqliteFirstBinding.Write(tx, intent, proof, new SecuritySubject(key), default));
+                        Assert.Null(SqliteFirstBinding.Write(tx, intent with { Epoch = 2 }, proof, subject, prepared, default));
+                        Assert.Null(SqliteFirstBinding.Write(tx, intent, proof, new SecuritySubject(key), prepared, default));
                         tx.Save("original");
                         foreach (var change in new[] { "UPDATE host_anchor SET h=38", "UPDATE host_anchor SET eligible=0",
                             "UPDATE host_anchor SET terminal=1", "UPDATE host_anchor SET life=randomblob(16)",
@@ -88,12 +91,12 @@ public sealed class SqliteFirstBindingTests
                         {
                             command.CommandText = change;
                             command.ExecuteNonQuery();
-                            Assert.Null(SqliteFirstBinding.Write(tx, intent, proof, subject, default));
+                            Assert.Null(SqliteFirstBinding.Write(tx, intent, proof, subject, prepared, default));
                             tx.Rollback("original");
                         }
                         command.CommandText = "CREATE TEMP TRIGGER fail BEFORE INSERT ON main.sa_audit BEGIN SELECT raise(ABORT,'audit'); END";
                         command.ExecuteNonQuery();
-                        var failure = Assert.Throws<SqliteException>(() => SqliteFirstBinding.Write(tx, intent, proof, subject, default));
+                        var failure = Assert.Throws<SqliteException>(() => SqliteFirstBinding.Write(tx, intent, proof, subject, prepared, default));
                         Assert.Equal(19, failure.SqliteErrorCode);
                         tx.Rollback();
                     }
@@ -102,8 +105,9 @@ public sealed class SqliteFirstBindingTests
                         command.Transaction = apply;
                         command.CommandText = "SELECT count(*) FROM sa_subject";
                         Assert.Equal(0L, command.ExecuteScalar());
-                        var context = SqliteFirstBinding.Write(apply, intent, proof, subject, default);
+                        var context = SqliteFirstBinding.Write(apply, intent, proof, subject, prepared, default);
                         Assert.NotNull(context);
+                        Assert.False(prepared.Reference != context.Reference);
                         command.Parameters.AddWithValue("@handle", SHA256.HashData(Base64Url.DecodeFromChars(context.Reference)));
                         command.Parameters.AddWithValue("@k", key.Encode());
                         command.Parameters.AddWithValue("@s", subject.Id.ToByteArray(true));
@@ -136,7 +140,31 @@ public sealed class SqliteFirstBindingTests
                     using var recovery = SqliteAdmissionFile.Reserve(fresh, default);
                     using var check = fresh.CreateCommand();
                     check.Transaction = recovery;
-                    Assert.Equal(19, Assert.Throws<SqliteException>(() => SqliteFirstBinding.Write(recovery, intent, proof, subject, default)).SqliteErrorCode);
+                    var digest = prepared.DigestFor(state, challenge.Issued.AddSeconds(60));
+                    Assert.True(SqliteFirstBinding.Verify(recovery, intent, challenge, digest, default));
+                    Assert.False(SqliteFirstBinding.Verify(recovery, intent, challenge, new byte[31], default));
+                    Assert.False(SqliteFirstBinding.Verify(recovery, intent, challenge with { Nonce = Guid.NewGuid() }, digest, default));
+                    Assert.False(SqliteFirstBinding.Verify(recovery, intent with { Binding = Guid.NewGuid() }, challenge, digest, default));
+                    Assert.False(SqliteFirstBinding.Verify(recovery, intent, challenge, RandomNumberGenerator.GetBytes(32), default));
+                    recovery.Save("integrity");
+                    foreach (var damage in new[]
+                    {
+                        "UPDATE sa_access SET expires=expires+1",
+                        "UPDATE sa_access SET handle=randomblob(32)",
+                        "UPDATE sa_receipt SET h=h+1",
+                        "UPDATE sa_subject SET v=1",
+                        "DELETE FROM sa_current",
+                        "DELETE FROM sa_audit WHERE slot=1",
+                        "INSERT INTO sa_audit(op,slot) SELECT op,16 FROM sa_receipt",
+                        "DELETE FROM sa_access"
+                    })
+                    {
+                        check.CommandText = damage;
+                        check.ExecuteNonQuery();
+                        Assert.False(SqliteFirstBinding.Verify(recovery, intent, challenge, digest, default));
+                        recovery.Rollback("integrity");
+                    }
+                    Assert.Equal(19, Assert.Throws<SqliteException>(() => SqliteFirstBinding.Write(recovery, intent, proof, subject, prepared, default)).SqliteErrorCode);
                     Assert.Equal(AdmissionResolution.Quarantine, SqliteBindingRecovery.Reconcile(recovery, fence,
                         (intent, Guid.NewGuid(), subject.Id, 37), default));
                     Assert.Equal(AdmissionResolution.Quarantine, SqliteBindingRecovery.Reconcile(recovery, fence,

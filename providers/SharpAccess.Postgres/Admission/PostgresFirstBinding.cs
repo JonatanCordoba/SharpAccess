@@ -1,5 +1,4 @@
-using System.Buffers.Text;
-using System.Security.Cryptography;
+using System.Data;
 using Npgsql;
 using SharpAccess.Identity;
 
@@ -12,7 +11,7 @@ internal static class PostgresFirstBinding
     // The coordinator owns the transaction, independent intent lease and final commit decision.
     // Do not expose prepared output until both receipt and journal acknowledgement are durable.
     internal static async Task<AccessContext?> WriteAsync(NpgsqlTransaction transaction, AdmissionIntent intent,
-        CredentialAuthority.Proof proof, SecuritySubject subject, CancellationToken cancellationToken)
+        CredentialAuthority.Proof proof, SecuritySubject subject, AccessContext context, CancellationToken cancellationToken)
     {
         var challenge = proof.Challenge;
         var state = challenge.State;
@@ -24,7 +23,6 @@ internal static class PostgresFirstBinding
         }
 
         var expires = challenge.Issued.AddSeconds(60);
-        var context = new AccessContext(state, expires);
         var key = state.Key.Encode();
         const string sql = """
             WITH pair AS (
@@ -57,9 +55,53 @@ internal static class PostgresFirstBinding
         command.Parameters.AddWithValue("binding", intent.Binding);
         command.Parameters.AddWithValue("nonce", challenge.Nonce);
         command.Parameters.AddWithValue("h", state.Host);
-        command.Parameters.AddWithValue("handle", SHA256.HashData(Base64Url.DecodeFromChars(context.Reference)));
+        command.Parameters.AddWithValue("handle", context.DigestFor(state, expires));
         command.Parameters.AddWithValue("expires", expires.UtcDateTime);
         return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1
             && proof.Matches(challenge, state, subject) ? context : null;
+    }
+
+    // Compare the complete first-use receipt while holding the provider reservation. Only an exact
+    // positive observation may be submitted to the independent witness. Never infer abort from absence.
+    internal static async Task<bool> VerifyAsync(NpgsqlTransaction tx, AdmissionIntent intent,
+        AdmissionChallenge challenge, byte[] handleDigest, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (tx.IsolationLevel != IsolationLevel.ReadCommitted || !challenge.IsBound() || !FirstBinding.Matches(intent, challenge)
+            || handleDigest.Length != 32)
+        {
+            return false;
+        }
+
+        var key = challenge.State.Key.Encode();
+        const string sql = """
+            SELECT 1 FROM sa_candidate.receipt r
+            JOIN sa_candidate.subject b ON b.s=r.s
+            JOIN sa_candidate.current_slot p ON p.k=b.k
+            JOIN sa_candidate.access_context x ON x.operation=r.operation
+            JOIN sa_candidate.audit q ON q.operation=r.operation AND q.slot=1
+            JOIN sa_candidate.audit u ON u.operation=r.operation AND u.slot=2
+            WHERE r.operation=@op AND r.binding=@binding AND r.nonce=@nonce AND r.s=@s
+              AND r.epoch=@epoch AND r.h=@h AND r.v=0 AND r.required=3 AND r.invalidated IS NULL
+              AND b.k=@k AND b.v=0 AND b.retired IS NULL AND p.locator=@locator
+              AND x.handle=@handle AND x.expires=@expires
+              AND sa_deployment.current_epoch(@i)=@epoch AND NOT pg_catalog.pg_is_in_recovery()
+              AND (SELECT count(*) FROM sa_candidate.audit WHERE operation=r.operation)=2
+            LIMIT 2 FOR UPDATE OF r FOR SHARE OF b,p,x,q,u
+            """;
+        await using var cmd = new NpgsqlCommand(sql, tx.Connection, tx) { CommandTimeout = 5 };
+        cmd.Parameters.AddWithValue("@op", intent.Operation);
+        cmd.Parameters.AddWithValue("@binding", intent.Binding);
+        cmd.Parameters.AddWithValue("@nonce", challenge.Nonce);
+        cmd.Parameters.AddWithValue("@s", challenge.State.Subject);
+        cmd.Parameters.AddWithValue("@i", intent.Installation);
+        cmd.Parameters.AddWithValue("@epoch", intent.Epoch);
+        cmd.Parameters.AddWithValue("@h", challenge.State.Host);
+        cmd.Parameters.AddWithValue("@k", key);
+        cmd.Parameters.AddWithValue("@locator", key[..^17]);
+        cmd.Parameters.AddWithValue("@handle", handleDigest);
+        cmd.Parameters.AddWithValue("@expires", challenge.Issued.AddSeconds(60).UtcDateTime);
+        await using var row = await cmd.ExecuteReaderAsync(token).ConfigureAwait(false);
+        return await row.ReadAsync(token).ConfigureAwait(false) && !await row.ReadAsync(token).ConfigureAwait(false);
     }
 }
