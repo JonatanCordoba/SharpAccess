@@ -1785,6 +1785,19 @@
       "newText": "? new AccessContext(state, expires) : null",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "SqlitePrepared"
+    },
+    {
+      "id": "postgres-receipt-lock",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "guard.ExecuteScalarAsync(token).ConfigureAwait(false) is not true",
+      "newText": "guard.ExecuteScalarAsync(token).ConfigureAwait(false) is null",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresReceiptLock"
     }
   ]
 }

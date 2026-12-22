@@ -16,7 +16,7 @@ namespace SharpAccess.ProviderContractTests;
 public sealed class PostgresFirstBindingTests
 {
     // Both credential modes must bind the exact lifetime once, with a receipt and both audit rows.
-    [PostgresFact] [Trait("MutationInvariant", "PostgresAccessRevision")]
+    [PostgresFact] [Trait("MutationInvariant", "PostgresReceiptLock")] [Trait("MutationInvariant", "PostgresAccessRevision")]
     [Trait("MutationInvariant", "PostgresBinding")]
     [Trait("MutationInvariant", "PostgresInitialScope")]
     [Trait("MutationInvariant", "PostgresBindingSlots")]
@@ -53,7 +53,7 @@ public sealed class PostgresFirstBindingTests
             LANGUAGE sql VOLATILE AS $host$
                 SELECT life,h,true,false FROM sa_host.account WHERE i=$1 AND l=$2 FOR SHARE
             $host$;
-            """ + PostgresAdmissionSchema.Migration;
+            """ + PostgresAdmissionSchema.Migration + HoldEffect;
         cmd.Parameters.AddWithValue("i", domain.Installation);
         await cmd.ExecuteNonQueryAsync();
         var count = 0;
@@ -174,6 +174,13 @@ public sealed class PostgresFirstBindingTests
                 Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, digest, default));
                 await tx.RollbackAsync("integrity");
             }
+            cmd.CommandText = """
+                CREATE OR REPLACE FUNCTION sa_deployment.hold_first_effect(uuid,uuid)
+                RETURNS boolean LANGUAGE sql AS 'SELECT false'
+                """;
+            await cmd.ExecuteNonQueryAsync();
+            Assert.False(await PostgresFirstBinding.VerifyAsync(tx, intent, challenge, digest, default));
+            await tx.RollbackAsync("integrity");
             var duplicate = await Assert.ThrowsAsync<PostgresException>(() =>
                 PostgresFirstBinding.WriteAsync(tx, intent, proof, candidate, prepared, default));
             Assert.Equal("23505", duplicate.SqlState);
@@ -189,4 +196,20 @@ public sealed class PostgresFirstBindingTests
         Assert.Null(await PostgresFirstAccess.ReadAsync(wrong, domain, 1, Guid.NewGuid(), new string('A', 43), default));
         await wrong.RollbackAsync();
     }
+
+    // Synthetic deployment only. The application may execute this lock but cannot update the rows.
+    private const string HoldEffect = """
+        CREATE FUNCTION sa_deployment.hold_first_effect(uuid,uuid) RETURNS boolean
+        LANGUAGE sql SECURITY DEFINER VOLATILE SET search_path=pg_catalog,pg_temp AS $hold$
+            SELECT true FROM sa_candidate.receipt r
+            JOIN sa_candidate.subject b ON b.s=r.s
+            JOIN sa_candidate.current_slot p ON p.k=b.k
+            JOIN sa_candidate.access_context x ON x.operation=r.operation
+            JOIN sa_candidate.audit q ON q.operation=r.operation AND q.slot=1
+            JOIN sa_candidate.audit u ON u.operation=r.operation AND u.slot=2
+            WHERE r.operation=$2 AND r.epoch=sa_deployment.current_epoch($1)
+            FOR UPDATE OF r FOR SHARE OF b,p,x,q,u
+        $hold$;
+        REVOKE ALL ON FUNCTION sa_deployment.hold_first_effect(uuid,uuid) FROM PUBLIC;
+        """;
 }

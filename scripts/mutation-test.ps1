@@ -403,6 +403,7 @@ function Read-TrxSummary([string]$Path, [int]$ExitCode) {
 
 # Bind each invariant to its reviewed xUnit assertion site. Test movement requires re-review.
 $script:assertionSites = @{
+    PostgresReceiptLock = 'PostgresFirstBindingTests.RequireAtomicFirstUse False 182'
     PostgresEffectExpiry = 'PostgresFirstBindingTests.RequireAtomicFirstUse False 174'
     PostgresPrepared = 'PostgresFirstBindingTests.RequireAtomicFirstUse False 121'
     SqliteEffectExpiry = 'SqliteFirstBindingTests.RequireAtomicBinding False 164'

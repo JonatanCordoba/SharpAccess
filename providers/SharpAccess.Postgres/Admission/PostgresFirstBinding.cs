@@ -73,6 +73,17 @@ internal static class PostgresFirstBinding
             return false;
         }
 
+        // The application has no UPDATE rights. The commissioned deployment routine takes row
+        // locks by operation before a fresh Read Committed snapshot validates every field below.
+        await using var guard = new NpgsqlCommand("SELECT sa_deployment.hold_first_effect($1,$2)",
+            tx.Connection, tx) { CommandTimeout = 5 };
+        guard.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = intent.Installation });
+        guard.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = intent.Operation });
+        if (await guard.ExecuteScalarAsync(token).ConfigureAwait(false) is not true)
+        {
+            return false;
+        }
+
         var key = challenge.State.Key.Encode();
         const string sql = """
             SELECT 1 FROM sa_candidate.receipt r
@@ -87,7 +98,7 @@ internal static class PostgresFirstBinding
               AND x.handle=@handle AND x.expires=@expires
               AND sa_deployment.current_epoch(@i)=@epoch AND NOT pg_catalog.pg_is_in_recovery()
               AND (SELECT count(*) FROM sa_candidate.audit WHERE operation=r.operation)=2
-            LIMIT 2 FOR UPDATE OF r FOR SHARE OF b,p,x,q,u
+            LIMIT 2
             """;
         await using var cmd = new NpgsqlCommand(sql, tx.Connection, tx) { CommandTimeout = 5 };
         cmd.Parameters.AddWithValue("@op", intent.Operation);
