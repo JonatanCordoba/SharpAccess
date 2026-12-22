@@ -1576,6 +1576,96 @@
       "newText": "DefaultTimeout = 5",
       "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
       "invariant": "FileTimeout"
+    },
+    {
+      "id": "envelope-wire",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "writer.Write(challenge.Actor.ToByteArray(true));",
+      "newText": "writer.Write(challenge.Nonce.ToByteArray(true));",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeWire"
+    },
+    {
+      "id": "envelope-scope",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "writer.Write(tenant.Membership);",
+      "newText": "writer.Write(tenant.Grants);",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeScope"
+    },
+    {
+      "id": "envelope-identity",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "intent.Epoch == challenge.State.Epoch && intent.Operation",
+      "newText": "intent.Operation",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeIdentity"
+    },
+    {
+      "id": "envelope-purpose",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "AdmissionEvents.Linked && expires == default",
+      "newText": "AdmissionEvents.Linked",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopePurpose"
+    },
+    {
+      "id": "envelope-key",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "witnessKey.Length != 32 || !witnessKey.ContainsAnyExcept((byte)0)",
+      "newText": "witnessKey.Length != 32",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeKey"
+    },
+    {
+      "id": "envelope-tag",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "FixedTimeEquals(Protect(witnessKey), tag)",
+      "newText": "FixedTimeEquals(Protect(witnessKey).AsSpan(1), tag[1..])",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeTag"
     }
   ]
 }
