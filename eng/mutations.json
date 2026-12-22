@@ -1666,6 +1666,58 @@
       "newText": "FixedTimeEquals(Protect(witnessKey).AsSpan(1), tag[1..])",
       "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
       "invariant": "EnvelopeTag"
+    },
+    {
+      "id": "journal-lease",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND claimant=pg_catalog.pg_current_xact_id() AND tag=@tag",
+      "newText": "AND tag=@tag",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalLease"
+    },
+    {
+      "id": "journal-effect",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND w.tag=$5 AND w.issued=$6",
+      "newText": "AND octet_length($5::bytea)=33 AND w.issued=$6",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalEffect"
+    },
+    {
+      "id": "journal-status",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND w.resolution=@resolution",
+      "newText": "AND octet_length(@resolution)=32",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalStatus"
+    },
+    {
+      "id": "journal-epoch",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND g.enabled AND g.realm=@realm",
+      "newText": "AND g.realm=@realm",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalEpoch"
     }
   ]
 }
