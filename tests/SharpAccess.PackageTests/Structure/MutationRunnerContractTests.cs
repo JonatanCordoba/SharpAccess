@@ -86,15 +86,107 @@ public sealed class MutationRunnerContractTests
         }
         finally
         {
-            try
+            DeleteFixture(scratch, scenario == "paths", primary);
+        }
+    }
+
+    // A directory substituted for the link must survive. Cleanup errors cannot replace a failed assertion.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RefuseReplacedLink(bool withPrimary)
+    {
+        DirectoryInfo scratch = Directory.CreateTempSubdirectory("sharpaccess-runner-tests-");
+        DirectoryInfo target = scratch.CreateSubdirectory(Guid.NewGuid().ToString("N"));
+        DirectoryInfo owner = scratch.CreateSubdirectory(Guid.NewGuid().ToString("N"));
+        DirectoryInfo replacement = owner.CreateSubdirectory("link");
+        try
+        {
+            if (withPrimary)
             {
-                scratch.Delete(recursive: true);
+                InvalidOperationException primary = new("Original assertion");
+                DeleteFixture(scratch, true, primary);
+                Assert.IsType<InvalidDataException>(primary.Data["fixture cleanup"]);
             }
-            catch (Exception cleanupFailure) when (primary is not null)
+            else
             {
-                primary.Data["fixture cleanup"] = cleanupFailure;
+                Assert.Throws<InvalidDataException>(() => DeleteFixture(scratch, true, null));
+            }
+
+            Assert.True(Directory.Exists(replacement.FullName));
+            Assert.True(Directory.Exists(target.FullName));
+        }
+        finally
+        {
+            foreach (DirectoryInfo item in new[] { replacement, owner, target, scratch })
+            {
+                if (Directory.Exists(item.FullName))
+                {
+                    item.Delete();
+                }
             }
         }
+    }
+
+    // Preserve the original assertion on double failure and surface any independent cleanup failure.
+    private static void DeleteFixture(DirectoryInfo scratch, bool paths, Exception? primary)
+    {
+        try
+        {
+            scratch.Refresh();
+            if (!scratch.Exists || scratch.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                throw new InvalidDataException("Expected the original fixture directory.");
+            }
+
+            if (paths)
+            {
+                RemoveRunLink(scratch);
+            }
+
+            scratch.Delete(recursive: true);
+        }
+        catch (Exception cleanupFailure) when (primary is not null)
+        {
+            primary.Data["fixture cleanup"] = cleanupFailure;
+        }
+    }
+
+    // Only unlink the paths fixture's direct junction or symlink between its two private run directories.
+    // Resolve one hop only. Never recurse into an unverified parent, a replacement, or a foreign target.
+    private static void RemoveRunLink(DirectoryInfo scratch)
+    {
+        DirectoryInfo[] runs = scratch.GetDirectories();
+        if (runs.Length != 2 || runs.Any(run => !Guid.TryParseExact(run.Name, "N", out _) ||
+            run.Attributes.HasFlag(FileAttributes.ReparsePoint)))
+        {
+            throw new InvalidDataException("Unexpected fixture run directories.");
+        }
+
+        FileSystemInfo[] entries = runs.SelectMany(run => run.GetFileSystemInfos("link")).ToArray();
+        if (entries is not [DirectoryInfo link] || !link.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            throw new InvalidDataException("Expected a fixture directory link.");
+        }
+
+        DirectoryInfo target = runs.Single(run => run.FullName != link.Parent!.FullName);
+        if (link.ResolveLinkTarget(returnFinalTarget: false)?.FullName != target.FullName)
+        {
+            throw new InvalidDataException("Unexpected fixture link target.");
+        }
+
+        string evidence = Path.Combine(target.FullName, "result.json");
+        if (OperatingSystem.IsWindows())
+        {
+            link.Delete(recursive: false);
+        }
+        else
+        {
+            File.Delete(link.FullName);
+        }
+
+        Assert.False(Directory.Exists(link.FullName));
+        Assert.True(File.Exists(evidence));
     }
 
     // Supply controlled native results only at the process boundary of the three-phase test.
@@ -137,7 +229,7 @@ public sealed class MutationRunnerContractTests
         }
 
         if ($Scenario -eq 'catalog') {
-            $expected = @{PullRequest=75; Weekly=75; ProviderPromotion=8; Release=77}
+            $expected = @{PullRequest=83; Weekly=83; ProviderPromotion=66; Release=135}
             foreach ($tierName in $expected.Keys) {
                 if (@(Select-Mutations $catalog $tierName @() '' $repo).Count -ne $expected[$tierName]) { throw 'Tier membership.' }
             }

@@ -1082,6 +1082,776 @@
       "newText": "version >= SecurityAtCommit",
       "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
       "invariant": "RecoveryCompensation"
+    },
+    {
+      "id": "postgres-host-fence",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresHostFence.cs",
+      "oldText": "|| rows.GetInt64(1) != expected.State.Host",
+      "newText": "|| rows.GetInt64(1) < expected.State.Host",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresHostFence"
+    },
+    {
+      "id": "postgres-admission-permit",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresAdmissionSchema.cs",
+      "oldText": "AND db=current_database() AND enabled AND NOT pg_is_in_recovery()",
+      "newText": "AND db=current_database() AND NOT pg_is_in_recovery()",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresPermit"
+    },
+    {
+      "id": "postgres-admission-shape",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresAdmissionSchema.cs",
+      "oldText": "WHERE a.attnum>0",
+      "newText": "WHERE a.attnum>0 AND r.relname<>'audit'",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresShape"
+    },
+    {
+      "id": "postgres-admission-digest",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresAdmissionSchema.cs",
+      "oldText": "Migration.ReplaceLineEndings(\"\\n\")",
+      "newText": "Migration.ReplaceLineEndings(\"\\n\") + \"\\n\"",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresDigest"
+    },
+    {
+      "id": "postgres-admission-install",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresAdmissionSchema.cs",
+      "oldText": "recorded is DBNull && ensure",
+      "newText": "recorded is DBNull",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresInstall"
+    },
+    {
+      "id": "postgres-first-binding",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/FirstBinding.cs",
+      "oldText": " && intent.Operation == challenge.Correlation",
+      "newText": " && intent.Operation != Guid.Empty",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresBinding"
+    },
+    {
+      "id": "postgres-first-bindingslots",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "(VALUES(1),(2))",
+      "newText": "(VALUES(16),(2))",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresBindingSlots"
+    },
+    {
+      "id": "postgres-first-bindingepoch",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "WHERE e=@epoch",
+      "newText": "WHERE e>=@epoch",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresBindingEpoch"
+    },
+    {
+      "id": "postgres-initial-grants",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/FirstBinding.cs",
+      "oldText": "state.Grants == 0",
+      "newText": "state.Grants >= 0",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresInitialScope"
+    },
+    {
+      "id": "postgres-journal-reserve",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND enabled AND NOT pg_catalog.pg_is_in_recovery()",
+      "newText": "AND NOT pg_catalog.pg_is_in_recovery()",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalReserve"
+    },
+    {
+      "id": "postgres-journal-claim",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "USING(installation,epoch)\n            WHERE installation=$1 AND operation=$2",
+      "newText": "USING(installation)\n            WHERE installation=$1 AND operation=$2",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalClaim"
+    },
+    {
+      "id": "postgres-journal-complete",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND binding=@binding AND outcome=0",
+      "newText": "AND @binding IS NOT NULL AND outcome=0",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalComplete"
+    },
+    {
+      "id": "postgres-journal-discovery",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "WHERE installation=$1 AND outcome=0 ORDER BY",
+      "newText": "WHERE installation=$1 ORDER BY",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalDiscovery"
+    },
+    {
+      "id": "postgres-recover-generation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingRecovery.cs",
+      "oldText": "current_epoch(@i)=@epoch",
+      "newText": "current_epoch(@i)>=@epoch",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "RecoverGeneration"
+    },
+    {
+      "id": "postgres-recover-identity",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingRecovery.cs",
+      "oldText": "r.nonce=@n",
+      "newText": "@n::uuid IS NOT NULL",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "RecoverIdentity"
+    },
+    {
+      "id": "postgres-recover-compensate",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingRecovery.cs",
+      "oldText": "SET v=v+1",
+      "newText": "SET v=v+2",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "RecoverCompensate"
+    },
+    {
+      "id": "sqlite-admission-existingselection",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionFile.cs",
+      "oldText": "supplied.Mode != SqliteOpenMode.ReadWrite",
+      "newText": "supplied.Mode == SqliteOpenMode.Memory",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "ExistingSelection"
+    },
+    {
+      "id": "sqlite-admission-fileboundary",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionFile.cs",
+      "oldText": "!file.Exists || file.Length < 100",
+      "newText": "file.Exists && file.Length < 100",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "FileBoundary"
+    },
+    {
+      "id": "sqlite-admission-immediatereservation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionFile.cs",
+      "oldText": "deferred: false",
+      "newText": "deferred: true",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "ImmediateReservation"
+    },
+    {
+      "id": "sqlite-admission-sqliteinitialization",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionSchema.cs",
+      "oldText": "spent is 0L && ensure",
+      "newText": "spent is 0L && (ensure || epoch == 1)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteInitialization"
+    },
+    {
+      "id": "sqlite-admission-sqliteledger",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionSchema.cs",
+      "oldText": "id=1 AND digest=@d",
+      "newText": "id=1 AND length(digest)=length(@d)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteLedger"
+    },
+    {
+      "id": "sqlite-admission-sqliteshape",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionSchema.cs",
+      "oldText": "!shape.SetEquals(expected)",
+      "newText": "!shape.IsSubsetOf(expected)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteShape"
+    },
+    {
+      "id": "sqlite-binding-sqliterevision",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "a.h=@h",
+      "newText": "a.h>=@h",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteRevision"
+    },
+    {
+      "id": "sqlite-binding-sqliteslots",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "(@op,1),(@op,2)",
+      "newText": "(@op,1),(@op,4)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteSlots"
+    },
+    {
+      "id": "sqlite-binding-sqliteclaim",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteBindingRecovery.cs",
+      "oldText": "r.nonce=@nonce",
+      "newText": "length(r.nonce)=length(@nonce)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteClaim"
+    },
+    {
+      "id": "sqlite-binding-sqlitecompensation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteBindingRecovery.cs",
+      "oldText": "SET v=v+1",
+      "newText": "SET v=v+2",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteCompensation"
+    },
+    {
+      "id": "access-postgresaccessrevision",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstAccess.cs",
+      "oldText": "a.revision=r.h",
+      "newText": "a.revision>=r.h",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresAccessRevision"
+    },
+    {
+      "id": "access-sqliteaccessrevision",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstAccess.cs",
+      "oldText": "a.h=r.h",
+      "newText": "a.h>=r.h",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteAccessRevision"
+    },
+    {
+      "id": "access-accessacknowledgement",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "w.outcome=1",
+      "newText": "w.outcome>=1",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "AccessAcknowledgement"
+    },
+    {
+      "id": "host-candidatereadiness",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateApplication.cs",
+      "oldText": "observed != profile.Domain",
+      "newText": "observed.Realm != profile.Domain.Realm",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateReadiness"
+    },
+    {
+      "id": "host-candidateselection",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateApplication.cs",
+      "oldText": "available.Single(adapter",
+      "newText": "available.First(adapter",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateSelection"
+    },
+    {
+      "id": "host-candidatemode",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateApplication.cs",
+      "oldText": "profile.Credential == CandidateCredential.Mapped",
+      "newText": "profile.Credential == (CandidateCredential)0",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateMode"
+    },
+    {
+      "id": "host-candidatedomain",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CredentialAuthority.cs",
+      "oldText": "mapped == UsesMappedHash",
+      "newText": "(mapped || !UsesMappedHash)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateDomain"
+    },
+    {
+      "id": "host-candidatetype",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateBearer.cs",
+      "oldText": "ValidTypes = [\"sa-first+jwt\"]",
+      "newText": "ValidTypes = [\"sa-first+jwt\", \"JWT\"]",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateType"
+    },
+    {
+      "id": "host-candidateonline",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateBearer.cs",
+      "oldText": "!current || jwt.ValidTo",
+      "newText": "!current && jwt.ValidTo",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateOnline"
+    },
+    {
+      "id": "host-candidatesubject",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/CandidateBearer.cs",
+      "oldText": " || subject == Guid.Empty",
+      "newText": " || subject == new Guid(-1, -1, -1, 255, 255, 255, 255, 255, 255, 255, 255)",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "CandidateSubject"
+    },
+    {
+      "id": "postgres-fence-cardinality",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresHostFence.cs",
+      "oldText": "LIMIT 2",
+      "newText": "LIMIT 1",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "FenceCardinality"
+    },
+    {
+      "id": "sqlite-file-timeout",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteAdmissionFile.cs",
+      "oldText": "DefaultTimeout = 1",
+      "newText": "DefaultTimeout = 5",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "FileTimeout"
+    },
+    {
+      "id": "envelope-wire",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "writer.Write(challenge.Actor.ToByteArray(true));",
+      "newText": "writer.Write(challenge.Nonce.ToByteArray(true));",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeWire"
+    },
+    {
+      "id": "envelope-scope",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "writer.Write(tenant.Membership);",
+      "newText": "writer.Write(tenant.Grants);",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeScope"
+    },
+    {
+      "id": "envelope-identity",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "intent.Epoch == challenge.State.Epoch && intent.Operation",
+      "newText": "intent.Operation",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeIdentity"
+    },
+    {
+      "id": "envelope-purpose",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "AdmissionEvents.Linked && expires == default",
+      "newText": "AdmissionEvents.Linked",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopePurpose"
+    },
+    {
+      "id": "envelope-key",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "witnessKey.Length != 32 || !witnessKey.ContainsAnyExcept((byte)0)",
+      "newText": "witnessKey.Length != 32",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeKey"
+    },
+    {
+      "id": "envelope-tag",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AdmissionEnvelope.cs",
+      "oldText": "FixedTimeEquals(Protect(witnessKey), tag)",
+      "newText": "FixedTimeEquals(Protect(witnessKey).AsSpan(1), tag[1..])",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "EnvelopeTag"
+    },
+    {
+      "id": "journal-lease",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND claimant=pg_catalog.pg_current_xact_id() AND tag=@tag",
+      "newText": "AND tag=@tag",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalLease"
+    },
+    {
+      "id": "journal-effect",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND w.tag=$5 AND w.issued=$6",
+      "newText": "AND octet_length($5::bytea)=33 AND w.issued=$6",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalEffect"
+    },
+    {
+      "id": "journal-status",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND w.resolution=@resolution",
+      "newText": "AND octet_length(@resolution)=32",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalStatus"
+    },
+    {
+      "id": "journal-epoch",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "AND g.enabled AND g.realm=@realm",
+      "newText": "AND g.realm=@realm",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalEpoch"
+    },
+    {
+      "id": "context-digest",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/AccessContext.cs",
+      "oldText": "expected != state || until != expires",
+      "newText": "expected != state",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "ContextDigest"
+    },
+    {
+      "id": "pg-effectexpiry",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "x.expires=@expires",
+      "newText": "x.expires>=@expires",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresEffectExpiry"
+    },
+    {
+      "id": "pg-prepared",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "? context : null",
+      "newText": "? new AccessContext(state, expires) : null",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresPrepared"
+    },
+    {
+      "id": "sl-effectexpiry",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "x.expires=@expires",
+      "newText": "x.expires>=@expires",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteEffectExpiry"
+    },
+    {
+      "id": "sl-prepared",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "? prepared : null",
+      "newText": "? new AccessContext(state, expires) : null",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqlitePrepared"
+    },
+    {
+      "id": "postgres-receipt-lock",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "guard.ExecuteScalarAsync(token).ConfigureAwait(false) is not true",
+      "newText": "guard.ExecuteScalarAsync(token).ConfigureAwait(false) is null",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresReceiptLock"
+    },
+    {
+      "id": "journal-restart",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresBindingJournal.cs",
+      "oldText": "return claim.HasValue ? (intent, challenge) : null;",
+      "newText": "return (intent, challenge);",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "JournalRestart"
+    },
+    {
+      "id": "pg-revocation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Postgres/Admission/PostgresFirstBinding.cs",
+      "oldText": "coalesce(r.invalidated,0)=@v",
+      "newText": "coalesce(r.invalidated,0)>=@v",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "PostgresRevocation"
+    },
+    {
+      "id": "sl-revocation",
+      "tier": [
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "providers/SharpAccess.Sqlite/Admission/SqliteFirstBinding.cs",
+      "oldText": "coalesce(r.invalidated,0)=@v",
+      "newText": "coalesce(r.invalidated,0)>=@v",
+      "testProject": "tests/SharpAccess.ProviderContractTests/SharpAccess.ProviderContractTests.csproj",
+      "invariant": "SqliteRevocation"
+    },
+    {
+      "id": "receipt-readback",
+      "tier": [
+        "PullRequest",
+        "Weekly",
+        "ProviderPromotion",
+        "Release"
+      ],
+      "critical": true,
+      "path": "src/SharpAccess.Core/Identity/FirstBinding.cs",
+      "oldText": "version is 0 or 1",
+      "newText": "version is 0 or 1 or 2",
+      "testProject": "tests/SharpAccess.UnitTests/SharpAccess.UnitTests.csproj",
+      "invariant": "FirstReadback"
     }
   ]
 }
